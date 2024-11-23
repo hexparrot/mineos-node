@@ -16,7 +16,7 @@ The following steps must be executed as `root`.
 
 ## DEPENDENCIES
 
-### NODE.jS 14.x
+### NODE.jS 16.x
 ```
 # apt -y install curl
 # curl -sL https://deb.nodesource.com/setup_14.x | bash -
