@@ -12,7 +12,7 @@ var PROC_START_DELAY_MS = 200;
 
 var OWNER_CREDS = {
   uid: 1001,
-  gid: 121
+  gid: 118
 }
 
 function oct2dec(octal_val) {
@@ -1257,7 +1257,7 @@ test.chown = function(test) {
 
   var NEW_OWNER_CREDS = {
     uid: 1001,
-    gid: 121
+    gid: 118
   }
 
   async.series([
@@ -1308,7 +1308,7 @@ test.chown_recursive = function(test) {
 
   var NEW_OWNER_CREDS = {
     uid: 1001,
-    gid: 121
+    gid: 118
   }
 
   var newfile = path.join(instance.env.cwd, 'newfile');
