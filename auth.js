@@ -31,27 +31,27 @@ auth.authenticate_shadow = function(user, plaintext, callback) {
     })
   }
 
-  function posix(inner_callback) {
+  function system_passwd(inner_callback) {
     // return true if error, false if auth failed, string for user if successful
     try {
       var crypt = require('apache-crypt');
-      var posix = require('posix');
+      var systemUsers = require('./system-users');
     } catch (e) {
       inner_callback(true);
       return;
     }
 
     try {
-      var user_data = posix.getpwnam(user);
-      if (crypt(plaintext, user_data.passwd) == user_data.passwd)
+      var password_hash = systemUsers.password(user);
+      if (crypt(plaintext, password_hash) == password_hash)
         inner_callback(user);
-      else if (user_data) {
+      else if (password_hash) {
         // the crypt hash method fails on FreeNAS so try the sha512
-        var password_parts = user_data.passwd.split(/\$/);
+        var password_parts = password_hash.split(/\$/);
         var salt = password_parts[2];
         var new_hash = hash.sha512crypt(plaintext, salt);
 
-        var passed = (new_hash == user_data.passwd ? user : false);
+        var passed = (new_hash == password_hash ? user : false);
         inner_callback(passed);
 	  } else 
         inner_callback(false);
@@ -86,9 +86,9 @@ auth.authenticate_shadow = function(user, plaintext, callback) {
         if (typeof etc_passed == 'string')
           callback(etc_passed)
         else
-          posix(function(posix_passed) {
-            if (typeof posix_passed == 'string')
-              callback(posix_passed)
+          system_passwd(function(passwd_passed) {
+            if (typeof passwd_passed == 'string')
+              callback(passwd_passed);
             else
               callback(false);
           })
@@ -98,14 +98,14 @@ auth.authenticate_shadow = function(user, plaintext, callback) {
 
 auth.test_membership = function(username, group, callback) {
   var passwd = require('etc-passwd');
-  var userid = require('userid');
+  var systemUsers = require('./system-users');
 
   var membership_valid = false;
   var gg = passwd.getGroups()
     .on('group', function(group_data) {
       if (group == group_data.groupname)
         try {
-          if (group_data.users.indexOf(username) >= 0 || group_data.gid == userid.gids(username)[0])
+          if (group_data.users.indexOf(username) >= 0 || systemUsers.gids(username).indexOf(Number(group_data.gid)) >= 0)
             membership_valid = true;
         } catch (e) {}
     })

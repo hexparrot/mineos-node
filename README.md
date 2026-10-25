@@ -20,9 +20,9 @@ Do not install this atop an existing MineOS system (using the Python-based webui
 
 Using an apt-get based Linux distribution:
 
-    curl -sL https://deb.nodesource.com/setup_8.x | bash -
+    curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
     apt-get update
-    apt-get install -y nodejs git rdiff-backup screen build-essential openjdk-8-jre-headless
+    apt-get install -y nodejs git rdiff-backup screen build-essential openjdk-17-jre-headless
     mkdir -p /usr/games
     cd /usr/games
     git clone https://github.com/hexparrot/mineos-node.git minecraft

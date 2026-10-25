@@ -3,13 +3,17 @@ var async = require('async');
 var path = require('path');
 var events = require('events');
 var os = require('os');
-var logging = require('winston');
+var winston = require('winston');
 var fs = require('fs-extra');
 var server = exports;
 
-logging.add(logging.transports.File, {
-  filename: '/var/log/mineos.log',
-  handleExceptions: true
+var logging = winston.createLogger({
+  transports: [
+    new winston.transports.File({
+      filename: '/var/log/mineos.log',
+      handleExceptions: true
+    })
+  ]
 });
 
 server.backend = function(base_dir, socket_emitter, user_config) {
@@ -85,7 +89,7 @@ server.backend = function(base_dir, socket_emitter, user_config) {
 
   (function() {
     var procfs = require('procfs-stats');
-    const { check } = require('diskusage');
+    var child_process = require('child_process');
 
     var HOST_DU_HEARTBEAT_DELAY_MS = 10000;  // statvfs might be heavy, every 10s should be reasonable
     var HOST_HEARTBEAT_DELAY_MS = 1000;
@@ -95,18 +99,29 @@ server.backend = function(base_dir, socket_emitter, user_config) {
      * 
      * @param {string} path The disk mount point to monitor for free space
      */
-    async function getFreeSpace(path) {
+    function getFreeSpace(path) {
+      child_process.execFile('df', ['-Pk', path], function(err, stdout) {
+        if (err) {
+          logging.error('Failure in server.js:getFreeSpace() ' + err);
+          return;
+        }
 
-      try {
-        const info = await check(path);
-        self.front_end.emit('host_diskspace', { 
-          'availdisk': info.available,
-          'freedisk': info.free, 
-          'totaldisk': info.total
+        var rows = stdout.trim().split(/\r?\n/);
+        var fields = (rows[1] || '').trim().split(/\s+/);
+        if (fields.length < 6) {
+          logging.error('Failure in server.js:getFreeSpace(): unexpected df output');
+          return;
+        }
+
+        var total = Number(fields[1]) * 1024;
+        var used = Number(fields[2]) * 1024;
+        var available = Number(fields[3]) * 1024;
+        self.front_end.emit('host_diskspace', {
+          'availdisk': available,
+          'freedisk': total - used,
+          'totaldisk': total
         });
-      } catch (err) {
-        logging.error('Failure in server.js:getFreeSpace() ' + err);
-      }
+      });
     }
 
     /**
@@ -115,7 +130,7 @@ server.backend = function(base_dir, socket_emitter, user_config) {
      */
     async function host_diskspace() {
 
-      await getFreeSpace('/');
+      getFreeSpace('/');
     }    
 
     function host_heartbeat() {
@@ -239,7 +254,7 @@ server.backend = function(base_dir, socket_emitter, user_config) {
     if (send_existing && self.profiles.length) //if requesting to just send what you already have AND they are already present
       self.front_end.emit('profile_list', self.profiles);
     else {
-      var request = require('request');
+      var axios = require('axios');
       var profile_dir = path.join(base_dir, mineos.DIRS['profiles']);
       var SIMULTANEOUS_DOWNLOADS = 3;
       var SOURCES = [];
@@ -257,38 +272,46 @@ server.backend = function(base_dir, socket_emitter, user_config) {
         SOURCES,
         SIMULTANEOUS_DOWNLOADS,
         function(collection, key, outer_cb) {
+          function handleCollectionResult(err, output) {
+            if (err || typeof output == 'undefined')
+              logging.error("Unable to retrieve profile: {0}. The definition for this profile may be improperly formed or is pointing to an invalid URI.".format(key));
+            else {
+              logging.info("Downloaded information for collection: {0} ({1} entries)".format(collection.name, output.length));
+              profiles = profiles.concat(output);
+            }
+            outer_cb();
+          }
+
           if ('request_args' in collection) {
-            async.waterfall([
-              async.apply(request, collection.request_args),
-              function(response, body, cb) {
-                cb(response.statusCode != 200, body)
-              },
-              function(body, cb) {
-                collection.handler(profile_dir, body, cb);
-              }
-            ], function(err, output) {
-              if (err || typeof output == 'undefined')
-                logging.error("Unable to retrieve profile: {0}. The definition for this profile may be improperly formed or is pointing to an invalid URI.".format(key));
-              else {
-                logging.info("Downloaded information for collection: {0} ({1} entries)".format(collection.name, output.length));
-                profiles = profiles.concat(output);
-              }
-              outer_cb();
-            }); //end waterfall
+            var requestConfig = Object.assign({}, collection.request_args);
+            var requestUrl = requestConfig.url;
+            delete requestConfig.url;
+
+            axios.get(requestUrl, requestConfig)
+              .then(function(response) {
+                if (response.status !== 200)
+                  throw new Error('Unexpected status: ' + response.status);
+                return new Promise(function(resolve, reject) {
+                  collection.handler(profile_dir, response.data, function(err, output) {
+                    if (err) reject(err);
+                    else resolve(output);
+                  });
+                });
+              })
+              .then(function(output) {
+                handleCollectionResult(null, output);
+              })
+              .catch(function(err) {
+                handleCollectionResult(err);
+              });
           } else { //for profiles like paperspigot which are hardcoded
-            async.waterfall([
-              function(cb) {
-                collection.handler(profile_dir, cb);
-              }
-            ], function(err, output) {
-              if (err || typeof output == 'undefined')
-                logging.error("Unable to retrieve profile: {0}. The definition for this profile may be improperly formed or is pointing to an invalid URI.".format(key));
-              else {
-                logging.info("Downloaded information for collection: {0} ({1} entries)".format(collection.name, output.length));
-                profiles = profiles.concat(output);
-              }
-              outer_cb();
-            }); //end waterfall
+            try {
+              collection.handler(profile_dir, function(err, output) {
+                handleCollectionResult(err, output);
+              });
+            } catch (err) {
+              handleCollectionResult(err);
+            }
           }
         },
         function(err) {
@@ -340,15 +363,15 @@ server.backend = function(base_dir, socket_emitter, user_config) {
   }
 
   self.front_end.on('connection', function(socket) {
-    var userid = require('userid');
+    var systemUsers = require('./system-users');
     var fs = require('fs-extra');
 
     var ip_address = socket.request.connection.remoteAddress;
     var username = socket.request.user.username;
 
     var OWNER_CREDS = {
-      uid: userid.uid(username),
-      gid: userid.gids(username)[0]
+      uid: systemUsers.uid(username),
+      gid: systemUsers.gids(username)[0]
     }
 
     function webui_dispatcher (args) {
@@ -404,26 +427,52 @@ server.backend = function(base_dir, socket_emitter, user_config) {
               async.series([
                 async.apply(fs.ensureDir, profile_dir),
                 function(cb) {
-                  var progress = require('request-progress');
-                  var request = require('request');
-                  progress(request({url: args.profile.url, headers: {'User-Agent': 'MineOS-node'}}), { throttle: 250, delay: 100 })
-                    .on('error', function(err) {
-                      logging.error(err);
-                    })
-                    .on('progress', function(state) {
-                      args.profile.progress = state;
+                  var axios = require('axios');
+                  axios({
+                    url: args.profile.url,
+                    method: 'GET',
+                    responseType: 'stream',
+                    headers: {'User-Agent': 'MineOS-node'}
+                  }).then(function(response) {
+                    if (response.status !== 200) {
+                      logging.error('[WEBUI] Server was unable to download file:', args.profile.url);
+                      logging.error('[WEBUI] Remote server returned status {0} with headers:'.format(response.status), response.headers);
+                      return cb(true);
+                    }
+
+                    var total = Number(response.headers['content-length']) || 0;
+                    var downloaded = 0;
+                    var writer = fs.createWriteStream(dest_filepath);
+                    response.data.on('data', function(chunk) {
+                      downloaded += chunk.length;
+                      args.profile.progress = {
+                        percent: total ? (downloaded / total) * 100 : 0,
+                        transferred: downloaded,
+                        total: total
+                      };
                       self.front_end.emit('file_progress', args.profile);
-                    })
-                    .on('complete', function(response) {
-                      if (response.statusCode == 200) {
-                        logging.info('[WEBUI] Successfully downloaded {0} to {1}'.format(args.profile.url, dest_filepath));
-                      } else {
-                        logging.error('[WEBUI] Server was unable to download file:', args.profile.url);
-                        logging.error('[WEBUI] Remote server returned status {0} with headers:'.format(response.statusCode), response.headers);
-                      }
-                      cb(response.statusCode != 200);
-                    })
-                    .pipe(fs.createWriteStream(dest_filepath))
+                    });
+
+                    response.data.on('error', function(err) {
+                      logging.error(err);
+                      cb(err);
+                    });
+
+                    writer.on('finish', function() {
+                      logging.info('[WEBUI] Successfully downloaded {0} to {1}'.format(args.profile.url, dest_filepath));
+                      cb();
+                    });
+
+                    writer.on('error', function(err) {
+                      logging.error(err);
+                      cb(err);
+                    });
+
+                    response.data.pipe(writer);
+                  }).catch(function(err) {
+                    logging.error(err);
+                    cb(err);
+                  });
                 },
                 function(cb) {
                   switch(path.extname(args.profile.filename).toLowerCase()) {
@@ -649,7 +698,7 @@ server.backend = function(base_dir, socket_emitter, user_config) {
 
       var gg = passwd.getGroups()
         .on('group', function(group_data) {
-          if (group_data.users.indexOf(username) >= 0 || group_data.gid == userid.gids(username)[0]) {
+          if (group_data.users.indexOf(username) >= 0 || systemUsers.gids(username).indexOf(Number(group_data.gid)) >= 0) {
             if (group_data.gid > 0) {
               groups.push({
                 groupname: group_data.groupname,
@@ -1220,7 +1269,7 @@ function server_container(server_name, user_config, socket_io) {
 
     function produce_receipt(args) {
       /* when a command is received, immediately respond to client it has been received */
-      var uuid = require('node-uuid');
+      var uuid = require('uuid');
       logging.info('[{0}] {1} issued command : "{2}"'.format(server_name, ip_address, args.command))
       args.uuid = uuid.v1();
       args.time_initiated = Date.now();
@@ -1355,7 +1404,7 @@ function server_container(server_name, user_config, socket_io) {
     }
 
     function manage_cron(opts) {
-      var uuid = require('node-uuid');
+      var uuid = require('uuid');
       var hash = require('object-hash');
       var CronJob = require('cron').CronJob;
 

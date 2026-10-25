@@ -10,32 +10,34 @@ exports.profile = {
     json: true
   },
   handler: function (profile_dir, body, callback) {
-    var request = require('request');
+    var axios = require('axios');
     var p = [];
 
     var q = async.queue(function (obj, cb) {
-      async.waterfall([
-        async.apply(request, obj.url),
-        function (response, body, inner_cb) {
-          inner_cb(response.statusCode != 200, body)
-        },
-        function (body, inner_cb) {
+      axios.get(obj.url)
+        .then(function(response) {
+          if (response.status !== 200)
+            throw new Error('Unexpected status: ' + response.status);
+
           try {
-            var parsed = JSON.parse(body);
+            var parsed = JSON.parse(response.data);
           } catch (err) {
             callback(err);
-            inner_cb(err);
-            return;
+            throw err;
           }
+
           for (var idx in p)
             if (p[idx]['id'] == obj['id'])
               try {
                 p[idx]['url'] = parsed['downloads']['server']['url'];
               } catch (e) { }
-          inner_cb();
-        }
-      ])
-      cb();
+
+          cb();
+        })
+        .catch(function(err) {
+          callback(err);
+          cb(err);
+        });
     }, 2);
 
     q.pause();

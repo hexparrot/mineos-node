@@ -4,9 +4,18 @@ var events = require('events');
 var async = require('async');
 var child_process = require('child_process');
 var which = require('which');
-var logging = require('winston');
+var winston = require('winston');
 var mineos = exports;
 const java = require('./java.js');
+
+var logging = winston.createLogger({
+  transports: [
+    new winston.transports.File({
+      filename: '/var/log/mineos.log',
+      handleExceptions: true
+    })
+  ]
+});
 
 mineos.DIRS = {
   'servers': 'servers',
@@ -1255,7 +1264,7 @@ mineos.mc = function(server_name, base_dir) {
   self.property = function(property, callback) {
     switch(property) {
       case 'owner':
-        var userid = require('userid');
+        var systemUsers = require('./system-users');
         fs.stat(self.env.cwd, function(err, stat_info) {
           if (err)
             callback(err, {});
@@ -1264,8 +1273,8 @@ mineos.mc = function(server_name, base_dir) {
               callback(err, {
                 uid: stat_info['uid'],
                 gid: stat_info['gid'],
-                username: userid.username(stat_info['uid']),
-                groupname: userid.groupname(stat_info['gid'])
+                username: systemUsers.username(stat_info['uid']),
+                groupname: systemUsers.groupname(stat_info['gid'])
               });
             } catch (e) {
               callback(err, {

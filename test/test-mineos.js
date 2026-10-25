@@ -2,7 +2,6 @@ var fs = require('fs-extra');
 var path = require('path');
 var async = require('async');
 var mineos = require('../mineos');
-var userid = require('userid');
 var whoami = require('whoami');
 var test = exports;
 
@@ -1250,8 +1249,6 @@ test.accept_eula = function(test) {
 }
 
 test.chown = function(test) {
-  var userid = require('userid');
-
   var server_name = 'testing';
   var instance = new mineos.mc(server_name, BASE_DIR);
 
@@ -1301,8 +1298,6 @@ test.chown = function(test) {
 }
 
 test.chown_recursive = function(test) {
-  var userid = require('userid');
-
   var server_name = 'testing';
   var instance = new mineos.mc(server_name, BASE_DIR);
 
@@ -1353,8 +1348,6 @@ test.chown_recursive = function(test) {
 }
 
 test.sync_chown = function(test) {
-  var userid = require('userid');
-
   var server_name = 'testing';
   var server_path = path.join(BASE_DIR, mineos.DIRS['servers'], server_name);
   var instance = new mineos.mc(server_name, BASE_DIR);
