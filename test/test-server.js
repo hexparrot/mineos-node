@@ -1,7 +1,6 @@
 var path = require('path');
 var fs = require('fs-extra');
 var async = require('async');
-var userid = require('userid');
 var whoami = require('whoami');
 var mineos = require('../mineos');
 var server = require('../server');

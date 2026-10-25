@@ -1,4 +1,13 @@
-var logging = require('winston');
+var winston = require('winston');
+
+var logging = winston.createLogger({
+  transports: [
+    new winston.transports.File({
+      filename: '/var/log/mineos.log',
+      handleExceptions: true
+    })
+  ]
+});
 
 var profile_manifests = {};
 
