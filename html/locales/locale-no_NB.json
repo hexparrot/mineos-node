@@ -160,7 +160,8 @@
   "SUBMIT_CRONJOB": "Send cronjob",
   "SUSPEND": "Pause",
 
-  "CREDITS": "MineOS er laget og vedlikeholdes av William Dizon",
+  "CREDITS": "MineOS er laget av William Dizon",
+  "MAINTAINED_BY": "Vedlikeholdes av",
 
   "CHANGE_LOCALE": "Andre språk",
 

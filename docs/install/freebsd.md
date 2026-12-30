@@ -47,7 +47,7 @@ Multiple appropriate Java editions exist, choose one to your liking:
 ```
 # mkdir -p /usr/local/games
 # cd /usr/local/games
-# git clone git://github.com/hexparrot/mineos-node minecraft
+# git clone https://github.com/ggee/mineos-node minecraft
 # cd minecraft
 # chmod +x service.js mineos_console.js webui.js generate-sslcert.sh
 # ./generate-sslcert.sh

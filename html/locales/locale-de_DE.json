@@ -160,7 +160,8 @@
   "SUBMIT_CRONJOB": "Cronjob einstellen",
   "SUSPEND": "Cronjob aussetzen (anhalten)",
 
-  "CREDITS": "MineOS - erstellt und gewartet von William Dizon und Mitwirkenden",
+  "CREDITS": "MineOS wurde von William Dizon und Mitwirkenden erstellt",
+  "MAINTAINED_BY": "Betreut von",
 
   "CHANGE_LOCALE": "Change Localization",
 

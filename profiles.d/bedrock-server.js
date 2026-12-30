@@ -353,8 +353,6 @@ exports.profile = {
   }, //end handler
   postdownload: function (profile_dir, dest_filepath, callback) {
 
-    // perform an async chmod of the unipper extracted bedrock_server binary
-    fs.chmod((profile_dir + '/bedrock_server'), 0755);
-    callback();
+    fs.chmod(path.join(profile_dir, 'bedrock_server'), 0755, callback);
   }
 }

@@ -160,7 +160,8 @@
   "SUBMIT_CRONJOB": "Soumettre le cronjob",
   "SUSPEND": "Suspendre",
 
-  "CREDITS": "MineOS est créé et maintenu par William Dizon",
+  "CREDITS": "MineOS créé par William Dizon",
+  "MAINTAINED_BY": "Maintenu par",
 
   "CHANGE_LOCALE": "Changer de langue",
 

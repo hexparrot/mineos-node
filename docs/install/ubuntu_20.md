@@ -44,7 +44,7 @@ The following steps install `openjdk16` into a neutral space (`/opt`) and then s
 ## DOWNLOAD WEBUI FILES
 ```
 # cd /usr/games
-# git clone https://github.com/hexparrot/mineos-node minecraft
+# git clone https://github.com/ggee/mineos-node minecraft
 # cd minecraft
 # git config core.filemode false
 # chmod +x generate-sslcert.sh mineos_console.js webui.js

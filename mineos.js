@@ -1,5 +1,6 @@
 var fs = require('fs-extra');
 var path = require('path');
+var os = require('os');
 var events = require('events');
 var async = require('async');
 var child_process = require('child_process');
@@ -420,32 +421,27 @@ mineos.mc = function(server_name, base_dir) {
         extension = 'tar.gz';
 
     switch (extension) {
-      case 'zip':
-        var DecompressZip = require('decompress-zip');
-
-        function unzipper_it(cb) {
-          var unzipper = new DecompressZip(dest_filepath);
-
-          unzipper.on('error', function (err) {
-            cb(err);
-          });
-         
-          unzipper.on('extract', function (log) {
-            move_to_parent_dir(self.env.cwd, cb);
-          });
-
-          unzipper.extract({
-            path: self.env.cwd
-          });
-        }
+      case 'zip': {
+        const { extractZip } = require('./zip');
+        const mkdtemp = require('node:fs/promises').mkdtemp;
 
         async.series([
-          async.apply(self.create, owner),
-          async.apply(unzipper_it),
+          function(cb) {
+            mkdtemp(path.join(require('node:os').tmpdir(), 'mineos-import-')).then(async staging => {
+              try {
+                await extractZip(dest_filepath, staging);
+                await new Promise((resolve, reject) => self.create(owner, err => err ? reject(err) : resolve()));
+                await fs.copy(staging, self.env.cwd);
+              } finally {
+                await fs.remove(staging);
+              }
+            }).then(() => cb(), cb);
+          },
+          async.apply(move_to_parent_dir, self.env.cwd),
           async.apply(self.chown, owner['uid'], owner['gid'])
-        ], callback)
-
+        ], callback);
         break;
+      }
       case 'tar.gz':
       case 'tgz':
       case 'tar':
@@ -1715,68 +1711,50 @@ mineos.mc = function(server_name, base_dir) {
   }
 
   self.query = function(callback) {
-    var mcquery = require('mcquery');
-
-    var q = null;
-    var retval = {};
+    var Query = require('mcquery');
+    var query;
 
     async.waterfall([
       async.apply(self.sc),
       function(dict, cb) {
         var jarfile = (dict.java || {}).jarfile;
-        if (jarfile)
-          cb(jarfile.slice(-5).toLowerCase() == '.phar');
-        else
-          cb(true);
+        cb(!jarfile || jarfile.toLowerCase().endsWith('.phar'));
       },
       async.apply(self.property, 'server-port'),
       function(port, cb) {
-        q = new mcquery('localhost', port);
-        cb();
-      },
-      function(cb) {
-        q.connect(function(err){
-        if (err || !q.online)
-          cb(err);
-        else
-          q.full_stat(cb);
-        });
-      },
-      function(pingback, cb) {
-        retval = pingback;
-        cb();
+        query = new Query('localhost', port);
+        query.connect().then(function() {
+          query.full_stat(cb);
+        }, cb);
       }
-    ], function(err) {
-      try { q.close() } catch (e) {}
-      callback(null, retval);
-    })
+    ], function(err, stats) {
+      if (query && query.online)
+        query.close();
+      callback(null, err ? {} : stats);
+    });
   }
 
   self.previous_version = function(filepath, restore_as_of, callback) {
-    var tmp = require('tmp');
-    var binary = which.sync('rdiff-backup');
     var abs_filepath = path.join(self.env.bwd, filepath);
+    var prefix = path.join(os.tmpdir(), 'mineos-restore-');
 
-    tmp.file(function (err, new_file_path, fd, cleanupCallback) {
-      if (err) throw err;
+    fs.mkdtemp(prefix, function(err, directory) {
+      if (err) return callback(err, null);
 
-      var args = ['--force', '--restore-as-of', restore_as_of, abs_filepath, new_file_path];
-      var params = { cwd: self.env.bwd };
-      var proc = child_process.spawn(binary, args, params);
+      var restored = path.join(directory, 'file');
+      var args = ['--force', '--restore-as-of', restore_as_of, abs_filepath, restored];
 
-      proc.on('error', function(code) {
-        callback(code, null);
-      })
+      function finish(err, data) {
+        fs.remove(directory, function(cleanupErr) {
+          var failure = err || cleanupErr || null;
+          callback(failure, failure ? null : data);
+        });
+      }
 
-      proc.on('exit', function(code) {
-        if (code == 0) {
-          fs.readFile(new_file_path, function (inner_err, data) {
-            callback(inner_err, data.toString());
-          })
-        } else {
-          callback(code, null);
-        }
-      })
+      child_process.execFile('rdiff-backup', args, { cwd: self.env.bwd }, function(err) {
+        if (err) return finish(Number.isInteger(err.code) ? err.code : err);
+        fs.readFile(restored, 'utf8', finish);
+      });
     });
   }
 

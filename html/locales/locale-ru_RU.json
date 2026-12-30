@@ -160,7 +160,8 @@
   "SUBMIT_CRONJOB": "Создать задание",
   "SUSPEND": "Приостановить",
 
-  "CREDITS": "MineOS разработан и поддерживается William Dizon. Русский перевод Angel the SiliconHeart",
+  "CREDITS": "MineOS разработан William Dizon. Русский перевод Angel the SiliconHeart",
+  "MAINTAINED_BY": "Поддерживается",
 
   "CHANGE_LOCALE": "Сменить язык",
 

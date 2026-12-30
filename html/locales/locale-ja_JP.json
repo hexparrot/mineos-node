@@ -160,7 +160,8 @@
   "SUBMIT_CRONJOB": "cronjobの送信",
   "SUSPEND": "Suspend",
 
-  "CREDITS": "MineOS は William Dizon によって作成され、メンテナンスされています",
+  "CREDITS": "MineOS の開発者は William Dizon です",
+  "MAINTAINED_BY": "現在のメンテナー",
 
   "CHANGE_LOCALE": "Change Localization",
 

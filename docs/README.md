@@ -31,7 +31,7 @@ The [MineOS Turnkey ISO](https://my.syncplicity.com/share/8t6enbd00wymdfq/mineos
 Sysadmins familiar with Docker or unRAID also have easy deployment options:
 
 - [Docker](install/docker.md) (via [hub.docker.com](https://hub.docker.com/repository/docker/hexparrot/mineos))
-- Docker via [manual build](https://github.com/hexparrot/mineos-node/blob/master/Dockerfile)
+- Docker via [manual build](../Dockerfile)
 - Appliance in unRAID
 
 ## Adding the webui to an existing distro
@@ -58,7 +58,7 @@ some of the design goals and we'll see where your efforts can best be used.
 
 # License
 
-See [LICENSE.md](https://github.com/hexparrot/mineos-node/blob/docs/LICENSE.md) file.
+See [LICENSE.md](../LICENSE.md) file.
 
 # Support
 

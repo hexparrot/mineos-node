@@ -9,6 +9,8 @@ This allows the front-end to provide system health, disk and memory usage, and l
 
 This has been tested on Debian, Ubuntu, ArchLinux, and FreeBSD and should work on all variants, Linux or BSD.
 
+MineOS Node was created by William Dizon ([original repository](https://github.com/hexparrot/mineos-node)). [ggee](https://github.com/ggee) maintains [this fork](https://github.com/ggee/mineos-node).
+
 Installation
 ------------
 
@@ -25,7 +27,7 @@ Using an apt-get based Linux distribution:
     apt-get install -y nodejs git rdiff-backup screen build-essential openjdk-8-jre-headless
     mkdir -p /usr/games
     cd /usr/games
-    git clone https://github.com/hexparrot/mineos-node.git minecraft
+    git clone https://github.com/ggee/mineos-node.git minecraft
     cd minecraft
     chmod +x generate-sslcert.sh
     ./generate-sslcert.sh
@@ -78,6 +80,8 @@ I'd love to get contributions from you! Whether you are most comfortable writing
 HTML, CSS, or Javascript (either Nodejs or Angular), feel free to reach out to me about
 some of my design goals and we'll see where your efforts can best be used.
 
+See the [project roadmap](docs/roadmap.md) for planned security, platform, UI, and API updates.
+
 
 License
 -------
@@ -87,7 +91,7 @@ See [LICENSE.md](LICENSE.md) file.
 Support
 -------
 
-Create an issue in github or start a post on the [MineOS support forums](http://discourse.codeemo.com).
+Open an issue in the [maintained repository](https://github.com/ggee/mineos-node/issues) or start a post on the [MineOS support forums](http://discourse.codeemo.com).
 
 CURRENTLY WORKING
 -------

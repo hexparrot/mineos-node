@@ -5,7 +5,15 @@ var events = require('events');
 var os = require('os');
 var logging = require('winston');
 var fs = require('fs-extra');
+var { v1: createCommandId } = require('uuid');
 var server = exports;
+var { downloadProfile, getProfileData } = require('./profile-files');
+var appPackage = require('./package.json');
+var appInfo = {
+  version: appPackage.version,
+  repository: appPackage.homepage,
+  maintainer: appPackage.maintainers[0].name
+};
 
 logging.add(logging.transports.File, {
   filename: '/var/log/mineos.log',
@@ -19,6 +27,7 @@ server.backend = function(base_dir, socket_emitter, user_config) {
   self.profiles = [];
   self.front_end = socket_emitter;
   self.commit_msg = '';
+  var activeDownloads = new Set();
 
   process.umask(0002);
 
@@ -239,7 +248,6 @@ server.backend = function(base_dir, socket_emitter, user_config) {
     if (send_existing && self.profiles.length) //if requesting to just send what you already have AND they are already present
       self.front_end.emit('profile_list', self.profiles);
     else {
-      var request = require('request');
       var profile_dir = path.join(base_dir, mineos.DIRS['profiles']);
       var SIMULTANEOUS_DOWNLOADS = 3;
       var SOURCES = [];
@@ -259,9 +267,8 @@ server.backend = function(base_dir, socket_emitter, user_config) {
         function(collection, key, outer_cb) {
           if ('request_args' in collection) {
             async.waterfall([
-              async.apply(request, collection.request_args),
-              function(response, body, cb) {
-                cb(response.statusCode != 200, body)
+              function(cb) {
+                getProfileData(collection.request_args).then(body => cb(null, body), cb);
               },
               function(body, cb) {
                 collection.handler(profile_dir, body, cb);
@@ -394,84 +401,42 @@ server.backend = function(base_dir, socket_emitter, user_config) {
               logging.error(err);
           })
           break;
-        case 'download':
-          for (var idx in self.profiles) {
-            if (self.profiles[idx].id == args.profile.id) {
-              var SOURCES = require('./profiles.js')['profile_manifests'];
-              var profile_dir = path.join(base_dir, 'profiles', args.profile.id);
-              var dest_filepath = path.join(profile_dir, args.profile.filename);
+        case 'download': {
+          if (!args.profile) break;
+          const requested = args.profile;
+          const matches = self.profiles.filter(profile => profile.id === requested.id &&
+            (requested.group === undefined || profile.group === requested.group) &&
+            (requested.type === undefined || profile.type === requested.type));
+          if (matches.length !== 1) break;
 
-              async.series([
-                async.apply(fs.ensureDir, profile_dir),
-                function(cb) {
-                  var progress = require('request-progress');
-                  var request = require('request');
-                  progress(request({url: args.profile.url, headers: {'User-Agent': 'MineOS-node'}}), { throttle: 250, delay: 100 })
-                    .on('error', function(err) {
-                      logging.error(err);
-                    })
-                    .on('progress', function(state) {
-                      args.profile.progress = state;
-                      self.front_end.emit('file_progress', args.profile);
-                    })
-                    .on('complete', function(response) {
-                      if (response.statusCode == 200) {
-                        logging.info('[WEBUI] Successfully downloaded {0} to {1}'.format(args.profile.url, dest_filepath));
-                      } else {
-                        logging.error('[WEBUI] Server was unable to download file:', args.profile.url);
-                        logging.error('[WEBUI] Remote server returned status {0} with headers:'.format(response.statusCode), response.headers);
-                      }
-                      cb(response.statusCode != 200);
-                    })
-                    .pipe(fs.createWriteStream(dest_filepath))
-                },
-                function(cb) {
-                  switch(path.extname(args.profile.filename).toLowerCase()) {
-                    case '.jar':
-                      cb();
-                      break;
-                    case '.zip':
-                      var unzip = require('unzipper');
-                      fs.createReadStream(dest_filepath)
-                        .pipe(unzip.Extract({ path: profile_dir })
-                                .on('close', function() { cb() })
-                                .on('error', function() {
-                                  //Unzip error occurred, falling back to adm-zip
-                                  var admzip = require('adm-zip');
-                                  var zip = new admzip(dest_filepath);
-                                  zip.extractAllTo(profile_dir, true); //true => overwrite
-                                  cb();
-                                })
-                             );
-                      break;
-                    default:
-                      cb();
-                      break;
-                  }
-                },
-                function(cb) {
-                  // wide-area net try/catch. addressing issue of multiple simultaneous downloads.
-                  // current theory: if multiple downloads occuring, and one finishes, forcing a
-                  // redownload of profiles, SOURCES might be empty/lacking the unfinished dl.
-                  // opting for full try/catch around postdownload to gracefully handle profile errors
-                  try {
-                    if ('postdownload' in SOURCES[args.profile['group']])
-                      SOURCES[args.profile['group']].postdownload(profile_dir, dest_filepath, cb);
-                    else
-                      cb();
-                  } catch (e) {
-                    logging.error('simultaneous download race condition means postdownload hook may not have executed. redownload the profile to ensure proper operation.');
-	            logging.error('exception in postdownload server.js try/catch {0}'.format(e));
-                    cb();
-                  }
-                }
-              ], function(err, output) {
-                self.send_profile_list();
-              })
-              break;
+          const profile = matches[0];
+          if (activeDownloads.has(profile.id)) break;
+          activeDownloads.add(profile.id);
+
+          const provider = require('./profiles.js').profile_manifests[profile.group];
+          const root = path.join(base_dir, mineos.DIRS.profiles);
+          Promise.resolve().then(async () => {
+            const url = provider && provider.resolveDownloadUrl
+              ? await provider.resolveDownloadUrl(profile)
+              : profile.url;
+            await downloadProfile(root, { ...profile, url }, provider && provider.postdownload, progress => {
+              self.front_end.emit('file_progress', { ...profile, progress });
+            });
+            logging.info('[WEBUI] Successfully downloaded ' + url);
+          }).then(() => {
+            for (const entry of self.profiles) {
+              if (entry.id === profile.id && entry.filename === profile.filename)
+                entry.downloaded = true;
             }
-          }
+          }).catch(err => {
+            logging.error('[WEBUI] Unable to download ' + profile.id + ': ' + err.message);
+            self.front_end.emit('file_progress', { ...profile, progress: null });
+          }).finally(() => {
+            activeDownloads.delete(profile.id);
+            self.front_end.emit('profile_list', self.profiles);
+          });
           break;
+        }
         case 'build_jar':
           var which = require('which');
           var child_process = require('child_process');
@@ -666,6 +631,7 @@ server.backend = function(base_dir, socket_emitter, user_config) {
     logging.info('[WEBUI] {0} connected from {1}'.format(username, ip_address));
     socket.emit('whoami', username);
     socket.emit('commit_msg', self.commit_msg);
+    socket.emit('app_info', appInfo);
     socket.emit('change_locale', (user_config || {})['webui_locale']);
     socket.emit('optional_columns', (user_config || {})['optional_columns']);
 
@@ -974,7 +940,8 @@ function server_container(server_name, user_config, socket_io) {
     for (var i in intervals)
       clearInterval(intervals[i]);
 
-    nsp.removeAllListeners();
+    nsp.off('connection', onConnection);
+    nsp.disconnectSockets();
   }
 
   function emit_eula() {
@@ -1154,7 +1121,7 @@ function server_container(server_name, user_config, socket_io) {
     })
   }
 
-  nsp.on('connection', function(socket) {
+  function onConnection(socket) {
     var ip_address = socket.request.connection.remoteAddress;
     var username = socket.request.user.username;
     var NOTICES_QUEUE_LENGTH = 10; // 0 < q <= 10
@@ -1220,9 +1187,8 @@ function server_container(server_name, user_config, socket_io) {
 
     function produce_receipt(args) {
       /* when a command is received, immediately respond to client it has been received */
-      var uuid = require('node-uuid');
       logging.info('[{0}] {1} issued command : "{2}"'.format(server_name, ip_address, args.command))
-      args.uuid = uuid.v1();
+      args.uuid = createCommandId();
       args.time_initiated = Date.now();
       nsp.emit('server_ack', args);
 
@@ -1355,7 +1321,6 @@ function server_container(server_name, user_config, socket_io) {
     }
 
     function manage_cron(opts) {
-      var uuid = require('node-uuid');
       var hash = require('object-hash');
       var CronJob = require('cron').CronJob;
 
@@ -1477,6 +1442,8 @@ function server_container(server_name, user_config, socket_io) {
       }
     })
 
-  }) //nsp on connect container ends
+  }
+
+  nsp.on('connection', onConnection);
 }
 

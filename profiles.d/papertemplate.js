@@ -1,6 +1,6 @@
 const path = require('path');
 const fs = require('fs-extra');
-const axios = require('axios');
+const { getProfileData } = require('../profile-files');
 const Profile = require('./template'); // your Profile class
 
 module.exports = function papertemplate(name) {
@@ -22,18 +22,19 @@ module.exports = function papertemplate(name) {
         }, []);
 
         const promises = versions.map(version => {
-          return axios({ url: `https://fill.papermc.io/v3/projects/${lowername}/versions/${version}` })
-            .then(response => {
-              if (!response.data.builds || response.data.builds.length === 0) return null;
+          return getProfileData({ url: `https://fill.papermc.io/v3/projects/${lowername}/versions/${version}`, json: true })
+            .then(data => {
+              if (!data.builds || data.builds.length === 0) return null;
 
-              const build = response.data.builds[0];
-              return axios({
-                url: `https://fill.papermc.io/v3/projects/${lowername}/versions/${version}/builds/${build}`
-              }).then(buildResponse => ({
+              const build = data.builds[0];
+              return getProfileData({
+                url: `https://fill.papermc.io/v3/projects/${lowername}/versions/${version}/builds/${build}`,
+                json: true
+              }).then(buildData => ({
                 build,
                 version,
-                time: buildResponse.data.time,
-                download: buildResponse.data.downloads && buildResponse.data.downloads['server:default']
+                time: buildData.time,
+                download: buildData.downloads && buildData.downloads['server:default']
               }));
             })
             .catch(err => {

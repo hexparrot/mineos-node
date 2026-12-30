@@ -2,12 +2,11 @@ var path = require('path');
 var fs = require('fs-extra');
 var async = require('async');
 var userid = require('userid');
-var whoami = require('whoami');
 var mineos = require('../mineos');
 var server = require('../server');
 var events = require('events');
 var test = exports;
-var BASE_DIR = '/home/runner/minecraft';
+var BASE_DIR = path.join(require('./legacy-fixtures.cjs').root, 'backend');
 
 test.setUp = function(callback) {
   fs.removeSync(BASE_DIR);

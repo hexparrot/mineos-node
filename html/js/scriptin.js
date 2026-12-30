@@ -404,6 +404,10 @@ app.controller("Webui", ['$scope', 'socket', 'ServerService', '$filter', '$trans
     $scope.username = username;
   })
 
+  socket.on('/', 'app_info', function(info) {
+    $scope.app_info = info;
+  });
+
   socket.on('/', 'commit_msg', function(commit_msg) {
     console.log(commit_msg)
     $scope.commit_msg = commit_msg;
@@ -1050,48 +1054,31 @@ app.factory('socket', function ($rootScope) {
   //http://briantford.com/blog/angular-socket-io
   var sockets = {};
 
-  var port = window.location.port || null;
-  if (port === null) {
-    //this path should pretty much never occur
-    //but permits users to not have to use default port assignment
-    //i.e., any user-specified port will be honored.
-    if (window.location.protocol == "https:")
-      var port = '443';
-    else
-      var port = '80';
+  function getSocket(server_name) {
+    if (!(server_name in sockets)) {
+      var namespace = server_name === '/' ? '/' : '/' + server_name;
+      sockets[server_name] = io(window.location.origin + namespace);
+    }
+    return sockets[server_name];
   }
-
-  var connect_string = ':{0}/'.format(port);
 
   return {
     on: function (server_name, eventName, callback) {
-      if (!(server_name in sockets)) {
-        if (server_name == '/')
-          sockets[server_name] = io(connect_string, {secure: true});
-        else
-          sockets[server_name] = io(connect_string + server_name, {secure: true});
-      }
-
-      sockets[server_name].on(eventName, function () {  
+      var socket = getSocket(server_name);
+      socket.on(eventName, function () {
         var args = arguments;
         $rootScope.$apply(function () {
-          callback.apply(sockets[server_name], args);
+          callback.apply(socket, args);
         });
       });
     },
     emit: function (server_name, eventName, data, callback) {
-      if (!(server_name in sockets)) {
-        if (server_name == '/')
-          sockets[server_name] = io(connect_string, {secure: true});
-        else
-          sockets[server_name] = io(connect_string + server_name, {secure: true});
-      }
-
-      sockets[server_name].emit(eventName, data, function () {
+      var socket = getSocket(server_name);
+      socket.emit(eventName, data, function () {
         var args = arguments;
         $rootScope.$apply(function () {
           if (callback) {
-            callback.apply(sockets[server_name], args);
+            callback.apply(socket, args);
           }
         });
       })

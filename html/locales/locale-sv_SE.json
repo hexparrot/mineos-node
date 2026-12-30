@@ -160,7 +160,8 @@
   "SUBMIT_CRONJOB": "Skicka cronjob",
   "SUSPEND": "Suspendera",
 
-  "CREDITS": "MineOS skapad och underhålls av William Dizon",
+  "CREDITS": "MineOS skapades av William Dizon",
+  "MAINTAINED_BY": "Underhålls av",
 
   "CHANGE_LOCALE": "Ändra språk",
 

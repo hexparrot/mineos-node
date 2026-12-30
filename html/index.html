@@ -98,7 +98,8 @@
                         <!-- START Dropdown Menu -->
                         <div class="dropdown-menu" role="menu">
                             <footer>
-                                <a href="https://github.com/hexparrot/mineos-node/commit/{{ git_commit }}">git commit: {{ git_commit }}</a><br>
+                                <div class="app-version" ng-if="app_info.version">MineOS v{{ app_info.version }}</div>
+                                <a ng-if="git_commit && app_info.repository" ng-href="{{ app_info.repository }}/commit/{{ git_commit }}">git commit: {{ git_commit }}</a><br ng-if="git_commit && app_info.repository">
                                 <a ng-click="host_command('refresh_server_list')" class="text pointer"><span class="icon icone-globe"></span> {{ 'REFRESH_SERVER_LIST' | translate }}</a><br>
                                 <a ng-click="host_command('refresh_profile_list', {redownload: true})" class="text pointer"><span class="icon icone-globe"></span> {{ 'REFRESH_PROFILE_LIST' | translate }}</a><br>
                                 <a ng-click="modals.open_locales()" class="text pointer"><span class="icon icone-globe"></span> {{ 'CHANGE_LOCALE' | translate }}</a><br>
@@ -1755,7 +1756,9 @@
 
             <!-- START Template Footer -->
             <footer id="footer">
+                <p class="app-version" ng-if="app_info.version">MineOS v{{ app_info.version }}</p>
                 <p translate="CREDITS"></p>
+                <p ng-if="app_info.maintainer"><span translate="MAINTAINED_BY"></span> <a ng-href="{{ app_info.repository }}">{{ app_info.maintainer }}</a></p>
 
                 <!-- START To Top Scroller -->
                 <a href="#" class="totop"><span class="icon icone-angle-up"></span></a>

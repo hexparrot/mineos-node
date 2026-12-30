@@ -10,15 +10,14 @@ var express = require('express');
 var compression = require('compression');
 var passport = require('passport');
 var LocalStrategy = require('passport-local');
-var passportSocketIO = require("passport.socketio");
+var { Server } = require('socket.io');
 var expressSession = require('express-session');
 var bodyParser = require('body-parser');
 var methodOverride = require('method-override');
-var cookieParser = require('cookie-parser');
 
 var sessionStore = new expressSession.MemoryStore();
 var app = express();
-var http = require('http').Server(app);
+var io = new Server();
 
 var response_options = {root: __dirname};
 
@@ -87,7 +86,7 @@ passport.use('local-signin', new LocalStrategy(
         console.log("Appending to local repo copy instead: ./mineos.auth.log");
         fs.appendFileSync('mineos.auth.log', logstring);
       }
-      done(null);
+      done(null, false);
     });
   }
 ));
@@ -114,23 +113,42 @@ var token = require('crypto').randomBytes(48).toString('hex');
 app.use(bodyParser.urlencoded({extended: false}));
 app.use(methodOverride());
 app.use(compression());
-app.use(expressSession({ 
+var sessionMiddleware = expressSession({
   secret: token,
   key: 'express.sid',
   store: sessionStore,
   resave: false,
   saveUninitialized: false
-}));
+});
+app.use(sessionMiddleware);
 app.use(passport.initialize());
 app.use(passport.session());
 
-var io = require('socket.io')(http)
-io.use(passportSocketIO.authorize({
-  cookieParser: cookieParser,       // the same middleware you registrer in express
-  key:          'express.sid',       // the name of the cookie where express/connect stores its session_id
-  secret:       token,    // the session_secret to parse the cookie
-  store:        sessionStore        // we NEED to use a sessionstore. no memorystore please
-}));
+var namespaces = new Set();
+function configureNamespace(namespace) {
+  namespaces.add(namespace);
+  namespace.use(function(socket, next) {
+    var sid = socket.request.sessionID;
+    sessionStore.get(sid, function(err, session) {
+      if (err) return next(err);
+      if (!session || !session.passport || !session.passport.user)
+        return next(new Error('Unauthorized'));
+      socket.request.user = session.passport.user;
+      next();
+    });
+  });
+  namespace.on('connection', function(socket) {
+    socket.join(socket.request.sessionID);
+  });
+}
+
+configureNamespace(io.of('/'));
+io.on('new_namespace', configureNamespace);
+
+function attachSocketServer(listener) {
+  io.attach(listener);
+  io.engine.use(sessionMiddleware);
+}
 
 function read_ini(filepath) {
   var ini = require('ini');
@@ -200,7 +218,7 @@ mineos.dependencies(function(err, binaries) {
     });
 
     app.get('/login', function(req, res){
-        res.sendFile('/html/login.html');
+        res.sendFile('/html/login.html', response_options);
     });
 
     app.post('/auth', passport.authenticate('local-signin', {
@@ -214,7 +232,7 @@ mineos.dependencies(function(err, binaries) {
     var user = req.user.username;
     var instance = be.servers[target_server];
 
-    var args = req.body;
+    var args = req.body || {};
     args['command'] = req.params.command;
 
     if (instance)
@@ -238,12 +256,16 @@ mineos.dependencies(function(err, binaries) {
     res.end();
   });
 
-  app.get('/logout', function(req, res){
-    req.logout();
-    res.redirect('/admin/login.html');
+  app.get('/logout', function(req, res, next) {
+    var sid = req.sessionID;
+    req.logout(function(err) {
+      if (err) return next(err);
+      for (var namespace of namespaces)
+        namespace.in(sid).disconnectSockets(true);
+      res.redirect('/admin/login.html');
+    });
   });
 
-  app.use('/socket.io', express.static(__dirname + '/node_modules/socket.io'));
   app.use('/angular', express.static(__dirname + '/node_modules/angular'));
   app.use('/angular-translate', express.static(__dirname + '/node_modules/angular-translate/dist'));
   app.use('/moment', express.static(__dirname + '/node_modules/moment'));
@@ -298,16 +320,19 @@ mineos.dependencies(function(err, binaries) {
           } catch (e) {}
         }
 
-        var https_server = https.createServer(ssl, app).listen(SOCKET_PORT, SOCKET_HOST, function() {
-          io.attach(https_server);
-          console.log('MineOS webui listening on HTTPS://' + SOCKET_HOST + ':' + SOCKET_PORT);
+        var https_server = https.createServer(ssl, app);
+        attachSocketServer(https_server);
+        https_server.listen(SOCKET_PORT, SOCKET_HOST, function() {
+          console.log('MineOS webui listening on HTTPS://' + SOCKET_HOST + ':' + this.address().port);
         });
       }
     })
   } else {
     console.warn('mineos.conf set to host insecurely: starting HTTP server.');
+    var http = require('http').createServer(app);
+    attachSocketServer(http);
     http.listen(SOCKET_PORT, SOCKET_HOST, function(){
-      console.log('MineOS webui listening on HTTP://' + SOCKET_HOST + ':' + SOCKET_PORT);
+      console.log('MineOS webui listening on HTTP://' + SOCKET_HOST + ':' + this.address().port);
     });
   }
 

@@ -38,7 +38,7 @@ The following steps install `openjdk` via system packages. It is permissible/con
 ## DOWNLOAD WEBUI FILES
 ```
 # cd /usr/games
-# git clone https://github.com/hexparrot/mineos-node minecraft
+# git clone https://github.com/ggee/mineos-node minecraft
 # cd minecraft
 # git config core.filemode false
 # chmod +x generate-sslcert.sh mineos_console.js webui.js

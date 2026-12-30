@@ -3,16 +3,16 @@ var path = require('path');
 var async = require('async');
 var mineos = require('../mineos');
 var userid = require('userid');
-var whoami = require('whoami');
 var test = exports;
 
-var BASE_DIR = '/home/runner/minecraft';
+var { root, createImportFixture } = require('./legacy-fixtures.cjs');
+var BASE_DIR = path.join(root, 'instances');
 var FS_DELAY_MS = 200;
 var PROC_START_DELAY_MS = 200;
 
 var OWNER_CREDS = {
-  uid: 1001,
-  gid: 121
+  uid: Number(process.env.MINEOS_TEST_UID ?? process.getuid()),
+  gid: Number(process.env.MINEOS_TEST_GID ?? process.getgid())
 }
 
 function oct2dec(octal_val) {
@@ -275,11 +275,11 @@ test.valid_server_name = function(test) {
 }
 
 test.extract_server_name = function(test) {
-  test.equal(mineos.extract_server_name(BASE_DIR, '/home/runner/minecraft/servers/a'), 'a');
-  test.equal(mineos.extract_server_name(BASE_DIR, '/home/runner/minecraft/servers/a/b'), 'a');
-  test.equal(mineos.extract_server_name(BASE_DIR, '/home/runner/minecraft/servers/a/b/plugins'), 'a');
-  test.throws(function(){mineos.extract_server_name(BASE_DIR, '/home/runner/minecraft/servers')}, 'no server name in path');
-  test.throws(function(){mineos.extract_server_name(BASE_DIR, '/home/runner/minecraft')}, 'no server name in path');
+  test.equal(mineos.extract_server_name(BASE_DIR, path.join(BASE_DIR, 'servers/a')), 'a');
+  test.equal(mineos.extract_server_name(BASE_DIR, path.join(BASE_DIR, 'servers/a/b')), 'a');
+  test.equal(mineos.extract_server_name(BASE_DIR, path.join(BASE_DIR, 'servers/a/b/plugins')), 'a');
+  test.throws(function(){mineos.extract_server_name(BASE_DIR, path.join(BASE_DIR, 'servers'))}, 'no server name in path');
+  test.throws(function(){mineos.extract_server_name(BASE_DIR, BASE_DIR)}, 'no server name in path');
   test.done();
 }
 
@@ -1255,10 +1255,7 @@ test.chown = function(test) {
   var server_name = 'testing';
   var instance = new mineos.mc(server_name, BASE_DIR);
 
-  var NEW_OWNER_CREDS = {
-    uid: 1001,
-    gid: 121
-  }
+  var NEW_OWNER_CREDS = OWNER_CREDS;
 
   async.series([
     async.apply(instance.create, OWNER_CREDS),
@@ -1306,10 +1303,7 @@ test.chown_recursive = function(test) {
   var server_name = 'testing';
   var instance = new mineos.mc(server_name, BASE_DIR);
 
-  var NEW_OWNER_CREDS = {
-    uid: 1001,
-    gid: 121
-  }
+  var NEW_OWNER_CREDS = OWNER_CREDS;
 
   var newfile = path.join(instance.env.cwd, 'newfile');
 
@@ -1734,6 +1728,7 @@ test.create_server_from_awd_zip = function(test) {
   var instance = new mineos.mc(server_name, BASE_DIR);
 
   var archive_filepath = 'BTeam_Server_v1.0.12a.zip';
+  createImportFixture(BASE_DIR);
 
   async.series([
     function(callback) {

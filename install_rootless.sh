@@ -13,7 +13,7 @@ mv ~/jdk-17.0.2 ~/.local/opt/
 JDK_PATH=$(realpath ~/.local/opt/jdk-17.0.2/bin)
 
 # DOWNLOAD WEBUI FROM GITHUB
-git clone https://github.com/hexparrot/mineos-node
+git clone https://github.com/ggee/mineos-node
 cd mineos-node
 git config core.filemode false
 chmod +x generate-sslcert.sh mineos_console.js webui.js

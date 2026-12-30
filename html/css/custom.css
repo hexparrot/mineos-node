@@ -95,3 +95,5 @@ button.control_centering {
 .light_purple { color: #FF55FF } /*       d          35   1 - intense */
 .yellow       { color: #FFFF55 } /*       e          33   1 - intense */
 .white        { color: #FFFFFF } /*       f          37   1 - intense */
+
+#footer p + p { margin-inline-start: 0.75em; }

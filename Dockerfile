@@ -1,5 +1,7 @@
 FROM ubuntu:noble
-LABEL MAINTAINER='William Dizon <wdchromium@gmail.com>'
+LABEL maintainer="ggee" \
+      org.opencontainers.image.authors="William Dizon" \
+      org.opencontainers.image.source="https://github.com/ggee/mineos-node"
 
 #update and accept all prompts
 ENV DEBIAN_FRONTEND=noninteractive
@@ -25,11 +27,10 @@ RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
   && apt-get install -y nodejs \
   && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
-#download mineos from github
+# Copy the MineOS source
 RUN mkdir /usr/games/minecraft
 WORKDIR /usr/games/minecraft
 
-#  && git clone --depth=1 https://github.com/hexparrot/mineos-node.git . \
 COPY . .
 RUN cp mineos.conf /etc/mineos.conf \
   && chmod +x webui.js mineos_console.js service.js
@@ -38,9 +39,8 @@ WORKDIR /
 #build npm deps and clean up apt for image minimalization
 RUN cd /usr/games/minecraft \
   && apt-get update \
-  && apt-get install -y build-essential \
-  && rm package-lock.json \
-  && npm install \
+  && apt-get install -y build-essential python3 \
+  && npm ci --omit=dev \
   && apt-get remove --purge -y build-essential \
   && apt-get autoremove -y \
   && apt-get clean \

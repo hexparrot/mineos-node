@@ -42,7 +42,7 @@ This example downloads Java 17, but this step can be adjusted to work with any d
 ## DOWNLOAD WEBUI FILES
 ```
 $ cd ~
-$ git clone https://github.com/hexparrot/mineos-node
+$ git clone https://github.com/ggee/mineos-node
 $ cd mineos-node
 $ git config core.filemode false
 $ chmod +x generate-sslcert.sh mineos_console.js webui.js
