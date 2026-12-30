@@ -272,6 +272,9 @@ mineos.dependencies(function(err, binaries) {
   app.use('/angular-moment', express.static(__dirname + '/node_modules/angular-moment'));
   app.use('/angular-moment-duration-format', express.static(__dirname + '/node_modules/moment-duration-format/lib'));
   app.use('/angular-sanitize', express.static(__dirname + '/node_modules/angular-sanitize'));
+  app.use('/vendor/jquery', express.static(__dirname + '/node_modules/jquery/dist'));
+  app.use('/vendor/jquery-ui', express.static(__dirname + '/node_modules/jquery-ui/dist'));
+  app.use('/vendor/bootstrap', express.static(__dirname + '/node_modules/bootstrap/dist'));
   app.use('/admin', express.static(__dirname + '/html'));
 
   process.on('SIGINT', function() {

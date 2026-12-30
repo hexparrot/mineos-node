@@ -2,13 +2,29 @@
 
 ## 2.0.1
 
-- Replaced the native POSIX login fallback with the system's `getent` account lookup. PAM and rootless shadow-file sign-in remain supported.
+### Security and dependencies
+
+- Replaced the native POSIX login fallback with the system's `getent` account lookup. PAM, OS group permissions, and rootless shadow-file sign-in remain supported. A rejected or locked shadow account stops the password database fallback.
+- Upgraded jQuery to 3.8.0, jQuery UI to 1.14.2, and Bootstrap to 5.3.9. MineOS serves these libraries from its locked production npm dependencies, bringing them into `npm audit` coverage. Removed the old checked-in copies.
 - Removed the unused npm packages `tar`, `tarball-extract`, and `urllib`. The production dependency audit now reports zero critical findings.
 - Rebuilt the AMD64 and ARM64 images with Ubuntu's SQLite security fixes and curl and libcurl updates.
 - Updated Moment, Moment Timezone, and `xml2js`. Removed the unused vendored Moment copy and fixed XML profile handlers to report parsing errors once.
 - Updated the Minecraft query client and replaced its legacy Code and Hoek dependency chain with maintained packages. Command receipts use the updated UUID library and retain their version 1 format.
 - Replaced `tmp` with Node.js temporary directories for file restores and clean them up after each operation.
 - Updated Fireworm's glob dependencies to minimatch 3.1.5 and brace-expansion 1.1.22. Removed unused `whoami` and its legacy ShellJS dependency.
+
+### Web interface
+
+- Updated the login and dashboard templates for Bootstrap 5, including keyboard navigation in the account menu and locale dialog.
+- Restored the server selector, status cards, action buttons, and form spacing. Create New Server uses side-by-side labels and fields on desktop. Server forms use the available width on phones. The calendar toolbar and scheduling dropdown retain their previous proportions.
+- Fixed the dashboard's Load Averages chart so it redraws as its container resizes, including between telemetry updates.
+- Restored the log console's continuous terminal appearance by removing the borders between log rows.
+- Fixed the dashboard Memory column in Docker when MineOS can read Java's process status but lacks access to its environment. MineOS can now locate the Java process through its Screen parent and display its resident memory.
+
+### Validation and documentation
+
+- Added regression coverage for OS-account sign-in, npm asset serving, responsive layouts, chart resizing, console styling, and container memory lookup. All 532 Nodeunit assertions and 20 migration tests passed in Linux Docker, including Chromium checks.
+- Removed completed authentication and browser-library work from the roadmap. The API roadmap lists the remaining authentication follow-ups.
 
 ## 2.0.0
 

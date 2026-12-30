@@ -306,7 +306,13 @@ test('Chromium signs in, sends a console command, downloads a profile, and signs
   const consoleInput = page.locator('input[ng-enter="console_input()"]').filter({ visible: true }).first();
   await consoleInput.fill('say migration fixture');
   await consoleInput.press('Enter');
-  await page.getByText('say migration fixture', { exact: true }).filter({ visible: true }).first().waitFor();
+  const logLine = page.locator('.console-inner td:visible').filter({ hasText: /^say migration fixture$/ }).first();
+  await logLine.waitFor();
+  const logBorders = await logLine.evaluate(cell => {
+    const styles = getComputedStyle(cell);
+    return [styles.borderTopWidth, styles.borderBottomWidth];
+  });
+  assert.deepEqual(logBorders, ['0px', '0px']);
   await page.locator(`a[ng-click="change_page('profiles')"]`).click();
   await page.locator('select[ng-model="serverprofiles.group"]').selectOption({ label: 'test' });
   const profileRow = page.getByRole('row').filter({ has: page.getByText('fixture', { exact: true }) });
@@ -319,4 +325,199 @@ test('Chromium signs in, sends a console command, downloads a profile, and signs
   await page.waitForURL('**/admin/login.html');
   await page.goto(url + '/admin/index.html');
   await page.waitForURL('**/admin/login.html');
+});
+
+test('the web UI serves the npm browser distributions and removes the vendored copies', async t => {
+  const { url } = await start(t, false);
+  const assets = [
+    ['jquery/jquery.min.js', 'jquery/dist/jquery.min.js'],
+    ['jquery-ui/jquery-ui.min.js', 'jquery-ui/dist/jquery-ui.min.js'],
+    ['jquery-ui/themes/base/jquery-ui.min.css', 'jquery-ui/dist/themes/base/jquery-ui.min.css'],
+    ['jquery-ui/themes/base/images/ui-icons_444444_256x240.png',
+      'jquery-ui/dist/themes/base/images/ui-icons_444444_256x240.png'],
+    ['bootstrap/css/bootstrap.min.css', 'bootstrap/dist/css/bootstrap.min.css'],
+    ['bootstrap/js/bootstrap.bundle.min.js', 'bootstrap/dist/js/bootstrap.bundle.min.js']
+  ];
+
+  for (const [route, installed] of assets) {
+    const response = await request(`${url}/vendor/${route}`);
+    assert.equal(response.status, 200, route);
+    assert.deepEqual(response.body, await fs.readFile(path.join(repo, 'node_modules', installed)), route);
+  }
+  for (const removed of ['jquery/js/jquery-2.1.4.min.js', 'jui/js/jquery-ui-1.10.3.min.js',
+    'bootstrap/js/bootstrap.min.js']) {
+    assert.equal((await request(`${url}/admin/assets/${removed}`)).status, 404, removed);
+  }
+});
+
+test('Chromium loads the npm browser libraries and operates the account menu and locale dialog', {
+  skip: !process.env.MINEOS_PLAYWRIGHT && 'Set MINEOS_PLAYWRIGHT to the Playwright module path'
+}, async t => {
+  const { chromium } = require(process.env.MINEOS_PLAYWRIGHT);
+  const { url } = await start(t, false);
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(8000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const versions = () => page.evaluate(() => ({
+    jquery: window.jQuery.fn.jquery,
+    jqueryUi: window.jQuery.ui.version,
+    bootstrap: window.bootstrap.Modal.VERSION
+  }));
+  const expected = {
+    jquery: appPackage.dependencies.jquery,
+    jqueryUi: appPackage.dependencies['jquery-ui'],
+    bootstrap: appPackage.dependencies.bootstrap
+  };
+
+  await page.goto(url + '/admin/login.html');
+  assert.deepEqual(await versions(), expected);
+  await page.locator('input[name=username]').fill(username);
+  await page.locator('input[name=password]').fill('mineos-fixture');
+  await page.getByRole('button', { name: 'Login' }).click();
+  await page.waitForURL('**/admin/index.html');
+  assert.deepEqual(await versions(), expected);
+
+  const account = page.locator('#header .profile > a');
+  const menu = page.locator('#header .profile .dropdown-menu');
+  const dialog = page.locator('#modal_locales');
+  await account.press('ArrowDown');
+  await menu.waitFor({ state: 'visible' });
+  assert.equal(await account.getAttribute('aria-expanded'), 'true');
+  assert.equal(await menu.locator('.dropdown-item:focus').count(), 1);
+  await menu.locator('[ng-click="modals.open_locales()"]').click();
+  await dialog.waitFor({ state: 'visible' });
+  await dialog.locator('select').waitFor({ state: 'visible' });
+  await page.waitForFunction(() => document.activeElement.id === 'modal_locales');
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  assert.deepEqual(errors, []);
+});
+
+test('Chromium keeps server status controls aligned on desktop and stacked on narrow screens', {
+  skip: !process.env.MINEOS_PLAYWRIGHT && 'Set MINEOS_PLAYWRIGHT to the Playwright module path'
+}, async t => {
+  const { chromium } = require(process.env.MINEOS_PLAYWRIGHT);
+  const { url } = await start(t, false);
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1600, height: 1100 } });
+  page.setDefaultTimeout(8000);
+
+  await page.goto(url + '/admin/login.html');
+  await page.locator('[name=username]').fill(username);
+  await page.locator('[name=password]').fill('mineos-fixture');
+  await page.getByRole('button', { name: 'Login' }).click();
+  await page.waitForURL('**/admin/index.html');
+  await page.locator('a[ng-click*="server_status"]').getByText('example', { exact: true }).click();
+
+  async function box(selector) {
+    const locator = page.locator(selector);
+    await locator.waitFor({ state: 'visible' });
+    return locator.boundingBox();
+  }
+
+  const serverLabel = await box('#main .breadcrumb a');
+  const serverSelect = await box('#main .breadcrumb select');
+  assert.ok(serverSelect.x >= serverLabel.x + serverLabel.width);
+  assert.ok(Math.abs(serverSelect.y + serverSelect.height / 2 -
+    (serverLabel.y + serverLabel.height / 2)) <= 8);
+
+  const startButton = '.server-action-buttons button[translate="START"]:visible';
+  const stopButton = '.server-action-buttons button[translate="STOP"]';
+  const startBox = await box(startButton);
+  const stopBox = await box(stopButton);
+  assert.ok(Math.abs(startBox.y - stopBox.y) <= 1);
+  assert.ok(stopBox.x >= startBox.x + startBox.width);
+
+  const broadcast = await box('#broadcast');
+  const onReboot = await box('#onrebootstart');
+  assert.ok(Math.abs(broadcast.x - onReboot.x) <= 1);
+  assert.ok(onReboot.y >= broadcast.y + 20);
+
+  const javaLabel = await box('label[translate="ADDITIONAL_JAVA_ARGS"]:visible');
+  const javaInput = await box('input[ng-model$="java_tweaks"]');
+  assert.ok(Math.abs(javaLabel.x - javaInput.x) <= 1);
+  assert.ok(javaInput.y >= javaLabel.y + javaLabel.height);
+
+  const statusIcon = await box('.stats.summary > .icon.circle:visible >> nth=0');
+  assert.ok(Math.abs(statusIcon.width - statusIcon.height) <= 2);
+
+  await page.setViewportSize({ width: 390, height: 850 });
+  const mobileStart = await box(startButton);
+  const mobileStop = await box(stopButton);
+  assert.ok(mobileStop.y >= mobileStart.y + mobileStart.height);
+  assert.ok(mobileStart.x + mobileStart.width <= 390);
+  assert.ok(mobileStop.width >= mobileStart.width - 50);
+});
+
+test('Chromium preserves form and calendar layouts and resizes the dashboard chart without telemetry', {
+  skip: !process.env.MINEOS_PLAYWRIGHT && 'Set MINEOS_PLAYWRIGHT to the Playwright module path'
+}, async t => {
+  const { chromium } = require(process.env.MINEOS_PLAYWRIGHT);
+  const { url } = await start(t, false);
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const desktop = { width: 1440, height: 1050 };
+  const mobile = { width: 390, height: 844 };
+  const page = await browser.newPage({ viewport: desktop });
+  page.setDefaultTimeout(8000);
+  const context = page.context();
+
+  await page.goto(url + '/admin/login.html');
+  await page.locator('[name=username]').fill(username);
+  await page.locator('[name=password]').fill('mineos-fixture');
+  await page.getByRole('button', { name: 'Login' }).click();
+  await page.waitForURL('**/admin/index.html');
+  const navigate = name => page.locator(`#navigation > li > a[ng-click="change_page('${name}')"]`).click();
+
+  await navigate('create_server');
+  const row = page.locator('.create-server-page .control-group').filter({
+    has: page.locator('input[ng-model="serverform.server_port"]')
+  });
+  const label = await row.locator('.control-label').boundingBox();
+  const port = await row.getByPlaceholder('25565').boundingBox();
+  assert.ok(port.x >= label.x + label.width);
+  assert.ok(Math.abs(port.y + port.height / 2 - (label.y + label.height / 2)) <= 6);
+
+  async function fillsColumn(input) {
+    await input.waitFor({ state: 'visible' });
+    return input.evaluate(element => Math.abs(element.getBoundingClientRect().width -
+      element.parentElement.getBoundingClientRect().width) <= 1);
+  }
+  await page.setViewportSize(mobile);
+  assert.ok(await fillsColumn(row.getByPlaceholder('25565')));
+
+  await page.setViewportSize(desktop);
+  await navigate('dashboard');
+  await page.locator('a[ng-click*="server_status"]').getByText('example', { exact: true }).click();
+  await navigate('server_properties');
+  const property = page.locator('.server-properties-page input.input-xlarge').first();
+  await property.waitFor({ state: 'visible' });
+  await page.setViewportSize(mobile);
+  assert.ok(await fillsColumn(property));
+
+  await page.setViewportSize(desktop);
+  await navigate('cron');
+  const cronColumns = await page.locator('.schedule-page th').evaluateAll(columns =>
+    columns.slice(0, 2).map(column => column.getBoundingClientRect().width));
+  assert.ok(Math.abs(cronColumns[0] - cronColumns[1]) <= 1);
+
+  await navigate('calendar');
+  const toolbar = page.locator('#calendar .fc-header');
+  await toolbar.waitFor({ state: 'visible' });
+  assert.ok((await toolbar.boundingBox()).height >= 40);
+  assert.ok((await toolbar.locator('.fc-button-next').boundingBox()).height >= 29);
+
+  await navigate('dashboard');
+  await page.locator('#load_averages canvas').first().waitFor({ state: 'visible' });
+  await context.setOffline(true);
+  await page.setViewportSize(mobile);
+  await page.waitForFunction(() => {
+    const chart = document.querySelector('#load_averages');
+    const canvas = chart.querySelector('canvas');
+    return canvas && Math.abs(chart.clientWidth - canvas.getBoundingClientRect().width) <= 1;
+  }, null, { timeout: 1500 });
 });

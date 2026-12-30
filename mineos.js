@@ -102,6 +102,22 @@ mineos.server_pids_up = function() {
   return servers_found;
 }
 
+function screenJavaPid(screenPid) {
+  // Containers can expose process status while denying access to another user's environment.
+  for (var pid of fs.readdirSync(PROC_PATH)) {
+    if (!/^\d+$/.test(pid)) continue;
+    var status;
+    try {
+      status = fs.readFileSync(path.join(PROC_PATH, pid, 'status'), 'utf8');
+    } catch (err) {
+      continue;
+    }
+    var parent = /^PPid:[ \t]+(\d+)$/m.exec(status);
+    if (parent && Number(parent[1]) === screenPid && /^Name:[ \t]+java$/m.test(status))
+      return Number(pid);
+  }
+}
+
 mineos.valid_server_name = function(server_name) {
   var regex_valid_server_name = /^(?!\.)[a-zA-Z0-9_\.]+$/;
   return regex_valid_server_name.test(server_name);
@@ -1338,17 +1354,12 @@ mineos.mc = function(server_name, base_dir) {
         })
         break;
       case 'memory':
-        var pids = mineos.server_pids_up();
-        if (self.server_name in pids) {
-          var procfs = require('procfs-stats');
-          procfs.PROC = PROC_PATH; //procfs will default to /proc--this is determined more accurately by mineos.js!
-          var ps = procfs(pids[self.server_name]['java']);
-          ps.status(function(err, data){
-            callback(err, data);
-          })
-        } else {
-          callback(true, null);
-        }
+        var processes = mineos.server_pids_up()[self.server_name];
+        var javaPid = processes && (processes.java || (processes.screen && screenJavaPid(processes.screen)));
+        if (!javaPid) return callback(true, null);
+        var procfs = require('procfs-stats');
+        procfs.PROC = PROC_PATH;
+        procfs(javaPid).status(callback);
         break;
       case 'ping':
         async.waterfall([

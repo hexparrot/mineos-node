@@ -46,7 +46,7 @@ button.control_centering {
 }
 
 .console-inner .table td {
-    border-top: none;
+    border-block: 0;
     padding: 0;
     line-height: 1.25;
 }

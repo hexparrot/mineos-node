@@ -36,9 +36,7 @@ $(function () {
 /*  Bootstrap Tooltip
 /*----------------------------------------------------*/
 $(function () {
-    if(jQuery().tooltip) {
-        $('[rel="tooltip"]').tooltip();
-    }
+    new bootstrap.Tooltip(document.body, { selector: '[rel="tooltip"]' });
 });
 
 /*----------------------------------------------------*/
@@ -494,7 +492,7 @@ $(function(){
 
             e.preventDefault();
         });
-        $(window).load(function() {
+        $(window).on('load', function() {
             $('.gallery').shuffle();
         });
     }

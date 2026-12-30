@@ -1,9 +1,5 @@
 # MineOS project roadmap
 
-## Security and dependencies
-
-- Upgrade or remove the bundled browser libraries jQuery 2.1.4, jQuery UI 1.10.3, and Bootstrap 2.3.2. Manage any retained libraries through npm so their versions are recorded in the lockfile and checked by `npm audit`.
-
 ## Runtime and tooling
 
 - Move the production runtime to Node.js 26 LTS and update native addons as needed.

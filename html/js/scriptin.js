@@ -515,6 +515,10 @@ app.controller("Webui", ['$scope', 'socket', 'ServerService', '$filter', '$trans
       grid: { borderWidth: 0 }
     };
 
+  var loadavgObserver = new ResizeObserver(drawLoadAverages);
+  loadavgObserver.observe($scope.loadavg_options.element[0]);
+  $scope.$on('$destroy', function() { loadavgObserver.disconnect(); });
+
   /* other functions */
 
   $scope.valid_server_name = function(server_name) {
@@ -708,6 +712,14 @@ app.controller("Webui", ['$scope', 'socket', 'ServerService', '$filter', '$trans
     while ($scope.loadavg.length > $scope.loadavg_options.xaxis.max)
       $scope.loadavg.splice(0,1);
 
+    drawLoadAverages();
+  }
+
+  function drawLoadAverages() {
+    var element = $scope.loadavg_options.element[0];
+    if (!element.clientWidth || !element.clientHeight || !$scope.loadavg.length)
+      return;
+
     function get_enumerated_values(column) {
       var res = [];
       for (var i = 0; i < $scope.loadavg.length; ++i)
@@ -735,7 +747,7 @@ app.controller("Webui", ['$scope', 'socket', 'ServerService', '$filter', '$trans
       get_max_y(dataset[2].data)
     ]);
 
-    $.plot($scope.loadavg_options.element, dataset, $scope.loadavg_options).draw();
+    $.plot($scope.loadavg_options.element, dataset, $scope.loadavg_options);
   }
 
   $scope.refresh_calendar = function() {

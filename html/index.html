@@ -15,8 +15,8 @@
     <!-- START STYLESHEET SECTION -->
     <!-- IMPORTANT! :  All the available plugin will be loaded at once -->
     <!-- Stylesheet(Bootstrap) -->
-    <link rel="stylesheet" href="assets/bootstrap/css/bootstrap.min.css">
-    <link rel="stylesheet" href="assets/bootstrap/css/bootstrap-responsive.min.css">
+    <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+    <link rel="stylesheet" href="css/bootstrap-layout.css">
     <!--/ Stylesheet(Bootstrap) -->
 
     <!-- Stylesheet(Application) -->
@@ -27,7 +27,7 @@
     <!--/ Stylesheet(Application) -->
 
     <!-- Stylesheet(Plugins) -->
-    <link rel="stylesheet" href="assets/jui/css/jquery-ui-1.10.3.min.css">
+    <link rel="stylesheet" href="/vendor/jquery-ui/themes/base/jquery-ui.min.css">
     <link rel="stylesheet" href="assets/select2/css/select2.min.css">
     <link rel="stylesheet" href="assets/formvalidation/validationengine/css/jquery.validationEngine.min.css">
     <link rel="stylesheet" href="assets/fullcalendar/css/fullcalendar.min.css">
@@ -68,7 +68,7 @@
                     
                     <!-- START Notification -->
                     <li class="notification">
-                        <a href="#" data-toggle="dropdown">
+                        <a href="#" data-bs-toggle="dropdown" aria-expanded="false">
                             <span class="icon iconm-bell-2"></span>
                         </a>
                         <!-- START Dropdown Menu -->
@@ -91,7 +91,7 @@
 
                     <!-- START Profile -->
                     <li class="profile">
-                        <a href="#" data-toggle="dropdown">
+                        <a href="#" data-bs-toggle="dropdown" aria-expanded="false">
                             <span class="text hidden-phone nocaps">{{ username }}</span>
                             <span class="arrow icone-caret-down"></span>
                         </a>
@@ -100,10 +100,10 @@
                             <footer>
                                 <div class="app-version" ng-if="app_info.version">MineOS v{{ app_info.version }}</div>
                                 <a ng-if="git_commit && app_info.repository" ng-href="{{ app_info.repository }}/commit/{{ git_commit }}">git commit: {{ git_commit }}</a><br ng-if="git_commit && app_info.repository">
-                                <a ng-click="host_command('refresh_server_list')" class="text pointer"><span class="icon icone-globe"></span> {{ 'REFRESH_SERVER_LIST' | translate }}</a><br>
-                                <a ng-click="host_command('refresh_profile_list', {redownload: true})" class="text pointer"><span class="icon icone-globe"></span> {{ 'REFRESH_PROFILE_LIST' | translate }}</a><br>
-                                <a ng-click="modals.open_locales()" class="text pointer"><span class="icon icone-globe"></span> {{ 'CHANGE_LOCALE' | translate }}</a><br>
-                                <a href="/logout" class="text"><span class="icon icone-off"></span> {{ 'LOG_OFF' | translate }}</a>
+                                <a ng-click="host_command('refresh_server_list')" class="text pointer dropdown-item" href="#"><span class="icon icone-globe"></span> {{ 'REFRESH_SERVER_LIST' | translate }}</a>
+                                <a ng-click="host_command('refresh_profile_list', {redownload: true})" class="text pointer dropdown-item" href="#"><span class="icon icone-globe"></span> {{ 'REFRESH_PROFILE_LIST' | translate }}</a>
+                                <a ng-click="modals.open_locales()" class="text pointer dropdown-item" href="#"><span class="icon icone-globe"></span> {{ 'CHANGE_LOCALE' | translate }}</a>
+                                <a href="/logout" class="text dropdown-item"><span class="icon icone-off"></span> {{ 'LOG_OFF' | translate }}</a>
                             </footer>
                         </div>
                         <!--/ END Dropdown Menu -->
@@ -455,7 +455,7 @@
                 <!--/ END Content -->
 
                 <!-- START Content - CREATE_NEW_SERVER -->
-                <div class="container-fluid" ng-show="page == 'create_server'">
+                <div class="container-fluid create-server-page" ng-show="page == 'create_server'">
 
                     <!-- START General Elements -->
                         
@@ -649,7 +649,7 @@
                         <div class="span12 widget">
                             <header>
                                 <h4 class="title" translate="AVAILABLE_SERVER_JARS"></h4> 
-                                <div class="alert alert-error" ng-if="!profiles.length">
+                                <div class="alert alert-danger" ng-if="!profiles.length">
                                     <strong translate="NO_PROFILES_DOWNLOADED"></strong>
                                 </div>
                             </header>
@@ -787,13 +787,13 @@
                 <!--/ END Content -->
 
                 <!-- START Content - SERVER_STATUS -->
-                <div class="container-fluid" ng-show="page == 'server_status'">
+                <div class="container-fluid server-status-page" ng-show="page == 'server_status'">
                     <!-- START Row -->
                     <div class="row-fluid">
                         <!-- START Default Widget -->
                         <div class="widget borderless">
                             <!-- Alert Error -->
-                            <div class="alert alert-error" ng-if="!valid_server_name(current)">
+                            <div class="alert alert-danger" ng-if="!valid_server_name(current)">
                                 <strong translate="INVALID_SERVER_NAME"></strong>
                             </div>
                             <!--/ Alert Error -->
@@ -866,63 +866,63 @@
                                             <section class="body">
                                                 <div class="body-inner">
 
-                                                    <div class="span4">
-                                                        <button type="button" class="btn btn-success span12" ng-disabled="servers[current].heartbeat.up || !valid_server_name(current)" ng-click="server_command('start')" translate="START" ng-show="(servers[current].sc.java.jarfile && servers[current].sc.java.java_xmx)"></button>
-                                                        <button type="button" class="btn btn-success span12" ng-disabled="servers[current].heartbeat.up || !valid_server_name(current)" ng-click="modals.open_new_server()" translate="START" ng-show="!(servers[current].sc.java.jarfile && servers[current].sc.java.java_xmx)"></button>
-                                                    </div>
+                                                    <div class="server-action-buttons">
+                                                        <div class="span4">
+                                                            <button type="button" class="btn btn-success span12" ng-disabled="servers[current].heartbeat.up || !valid_server_name(current)" ng-click="server_command('start')" translate="START" ng-show="(servers[current].sc.java.jarfile && servers[current].sc.java.java_xmx)"></button>
+                                                            <button type="button" class="btn btn-success span12" ng-disabled="servers[current].heartbeat.up || !valid_server_name(current)" ng-click="modals.open_new_server()" translate="START" ng-show="!(servers[current].sc.java.jarfile && servers[current].sc.java.java_xmx)"></button>
+                                                        </div>
 
-                                                    <div class="span4">
-                                                        <div class="btn-group btn-block">
-                                                            <button class="btn btn-danger span6" translate="STOP"
-                                                                    ng-disabled="!servers[current].heartbeat.up" 
-                                                                    ng-click="server_command('stop')"
-                                                                    ng-hide="servers[current].sc.minecraft.unconventional"
-                                                                    ></button>
-                                                            <button class="btn btn-danger span6" translate="KILL"
-                                                                    ng-disabled="!servers[current].heartbeat.up" 
-                                                                    ng-click="server_command('kill')" 
-                                                                    ng-hide="!servers[current].sc.minecraft.unconventional"
-                                                                    ></button>
-                                                            <button class="btn btn-danger dropdown-toggle" data-toggle="dropdown"><span class="caret"></span></button>
-                                                            <ul class="dropdown-menu">
-                                                                <li><a href="#" translate="STOP"
-                                                                       ng-hide="extra_action('stop')"
-                                                                       ng-disabled="!servers[current].heartbeat.up"
-                                                                       ng-click="server_command('stop')"></a></li>
-                                                                <li><a href="#" translate="STOP_AND_BACKUP"
-                                                                       ng-hide="extra_action('stop_and_backup')"
-                                                                       ng-click="server_command('stop_and_backup')"></a></li>
-                                                                <li><a href="#" translate="RESTART"
-                                                                       ng-hide="extra_action('restart')"
-                                                                       ng-click="server_command('restart')"></a></li>
-                                                                <li><a href="#" translate="KILL"
-                                                                       ng-click="server_command('kill')"
-                                                                       ng-disabled="!servers[current].heartbeat.up"></a></li>
-                                                                <li><a><span class="monospace" translate="SERVER_ACTIONS"></span>:</a></li>
-                                                                <li><a href="#" class="monospace"
-                                                                       ng-hide="extra_action('reload')"
-                                                                       ng-click="player_command('reload', '', '')">/reload</a></li>
-                                                                <li><a href="#" class="monospace"
-                                                                       ng-hide="extra_action('save-all')"
-                                                                       ng-click="player_command('save-all', '', '')">/save-all</a></li>
-                                                                <li><a href="#" class="monospace"
-                                                                       ng-hide="extra_action('save-on')"
-                                                                       ng-click="player_command('save-on', '', '')">/save-on</a></li>
-                                                                <li><a href="#" class="monospace"
-                                                                       ng-hide="extra_action('save-off')"
-                                                                       ng-click="player_command('save-off', '', '')">/save-off</a></li>
-                                                                <li><a href="#" class="monospace"
-                                                                       ng-hide="extra_action('end')"
-                                                                       ng-click="player_command('end', '', '')">/end</a></li>
-                                                            </ul>
+                                                        <div class="span4">
+                                                            <div class="btn-group btn-block">
+                                                                <button class="btn btn-danger span6" translate="STOP"
+                                                                        ng-disabled="!servers[current].heartbeat.up"
+                                                                        ng-click="server_command('stop')"
+                                                                        ng-hide="servers[current].sc.minecraft.unconventional"
+                                                                        ></button>
+                                                                <button class="btn btn-danger span6" translate="KILL"
+                                                                        ng-disabled="!servers[current].heartbeat.up"
+                                                                        ng-click="server_command('kill')"
+                                                                        ng-hide="!servers[current].sc.minecraft.unconventional"
+                                                                        ></button>
+                                                                <button class="btn btn-danger dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"></button>
+                                                                <ul class="dropdown-menu">
+                                                                    <li><a class="dropdown-item" href="#" translate="STOP"
+                                                                           ng-hide="extra_action('stop')"
+                                                                           ng-disabled="!servers[current].heartbeat.up"
+                                                                           ng-click="server_command('stop')"></a></li>
+                                                                    <li><a class="dropdown-item" href="#" translate="STOP_AND_BACKUP"
+                                                                           ng-hide="extra_action('stop_and_backup')"
+                                                                           ng-click="server_command('stop_and_backup')"></a></li>
+                                                                    <li><a class="dropdown-item" href="#" translate="RESTART"
+                                                                           ng-hide="extra_action('restart')"
+                                                                           ng-click="server_command('restart')"></a></li>
+                                                                    <li><a class="dropdown-item" href="#" translate="KILL"
+                                                                           ng-click="server_command('kill')"
+                                                                           ng-disabled="!servers[current].heartbeat.up"></a></li>
+                                                                    <li><a><span class="monospace" translate="SERVER_ACTIONS"></span>:</a></li>
+                                                                    <li><a href="#" class="dropdown-item monospace"
+                                                                           ng-hide="extra_action('reload')"
+                                                                           ng-click="player_command('reload', '', '')">/reload</a></li>
+                                                                    <li><a href="#" class="dropdown-item monospace"
+                                                                           ng-hide="extra_action('save-all')"
+                                                                           ng-click="player_command('save-all', '', '')">/save-all</a></li>
+                                                                    <li><a href="#" class="dropdown-item monospace"
+                                                                           ng-hide="extra_action('save-on')"
+                                                                           ng-click="player_command('save-on', '', '')">/save-on</a></li>
+                                                                    <li><a href="#" class="dropdown-item monospace"
+                                                                           ng-hide="extra_action('save-off')"
+                                                                           ng-click="player_command('save-off', '', '')">/save-off</a></li>
+                                                                    <li><a href="#" class="dropdown-item monospace"
+                                                                           ng-hide="extra_action('end')"
+                                                                           ng-click="player_command('end', '', '')">/end</a></li>
+                                                                </ul>
+                                                            </div>
+                                                        </div>
+
+                                                        <div class="span4">
+                                                            <button type="button" class="btn pull-right" ng-click="modals.open_accept_eula()" translate="ACCEPT_EULA" ng-class="{'btn-default': servers[current].page_data.glance.eula != false, 'btn-primary': servers[current].page_data.glance.eula == false}" ng-hide="servers[current].sc.minecraft.unconventional"></button>
                                                         </div>
                                                     </div>
-
-                                                    <div class="span4">
-                                                        <button type="button" class="btn pull-right" ng-click="modals.open_accept_eula()" translate="ACCEPT_EULA" ng-class="{'btn-default': servers[current].page_data.glance.eula != false, 'btn-primary': servers[current].page_data.glance.eula == false}" ng-hide="servers[current].sc.minecraft.unconventional"></button>
-                                                    </div>
-
-                                                    <div class="clearfix"></div><div class="span12"></div>
 
                                                     <!-- Select -->
                                                     <div class="control-group">
@@ -952,7 +952,7 @@
                                                     </label>
                                                     <div class="controls">
                                                         <label class="control-label" translate="COMMIT_INTERVAL"></label>
-                                                        <div class="control-group">
+                                                        <div class="control-group save-interval">
                                                             <input type="text" 
                                                             class="span4"
                                                             placeholder="60"
@@ -1065,12 +1065,12 @@
                                                     <p>{{ 'SPACE_USED_RESTORES' | translate }}: {{ servers[current].page_data.glance.du_bwd | bytes_to_mb }}</p>
                                                     <!-- Alert Error -->
                                                     <div class="alert alert-success" ng-show="servers[current].latest_notice['backup'].success">
-                                                        <button type="button" class="close" data-dismiss="alert">×</button>
+                                                        <button type="button" class="close" data-bs-dismiss="alert">×</button>
                                                         <strong>{{ 'SUCCESS' | translate }}! </strong> {{ 'RESTORE_POINT_CREATED' | translate }} <span am-time-ago="servers[current].latest_notice['backup'].time_resolved"></span>.
                                                     </div><!--/ Alert Error -->
                                                     <!-- Alert Error -->
-                                                    <div class="alert alert-error" ng-show="servers[current].latest_notice['backup'].success == false">
-                                                        <button type="button" class="close" data-dismiss="alert">×</button>
+                                                    <div class="alert alert-danger" ng-show="servers[current].latest_notice['backup'].success == false">
+                                                        <button type="button" class="close" data-bs-dismiss="alert">×</button>
                                                         <strong>{{ 'FAILURE' | translate }}! </strong> {{ 'RESTORE_POINT_FAILED' | translate }} <span am-time-ago="servers[current].latest_notice['backup'].time_resolved"></span>.
                                                     </div><!--/ Alert Error -->
                                                     <p><button type="button" class="btn btn-small btn-primary" ng-click="server_command('backup')"><span class="icone-plus"></span> {{ 'CREATE_NEW_RESTORE_POINT' | translate }}</button></p>
@@ -1092,12 +1092,12 @@
                                                     <p>{{ 'SPACE_USED_ARCHIVES' | translate }}: {{ servers[current].page_data.glance.du_awd | bytes_to_mb }}</p>
                                                     <!-- Alert Error -->
                                                     <div class="alert alert-success" ng-show="servers[current].latest_notice['archive'].success">
-                                                        <button type="button" class="close" data-dismiss="alert">×</button>
+                                                        <button type="button" class="close" data-bs-dismiss="alert">×</button>
                                                         <strong>{{ 'SUCCESS' | translate }}! </strong> {{ 'ARCHIVE_CREATED' | translate }} <span am-time-ago="servers[current].latest_notice['archive'].time_resolved"></span>.
                                                     </div><!--/ Alert Error -->
                                                     <!-- Alert Error -->
-                                                    <div class="alert alert-error" ng-show="servers[current].latest_notice['archive'].success == false">
-                                                        <button type="button" class="close" data-dismiss="alert">×</button>
+                                                    <div class="alert alert-danger" ng-show="servers[current].latest_notice['archive'].success == false">
+                                                        <button type="button" class="close" data-bs-dismiss="alert">×</button>
                                                         <strong>{{ 'FAILURE' | translate }}! </strong> {{ 'ARCHIVE_FAILED' | translate }} <span am-time-ago="servers[current].latest_notice['archive'].time_resolved"></span>.
                                                     </div><!--/ Alert Error -->
                                                     <p><button type="button" class="btn btn-small btn-primary" ng-click="server_command('archive')"><span class="icone-plus"></span> {{ 'CREATE_NEW_ARCHIVE' | translate }}</button></p>
@@ -1208,9 +1208,9 @@
                                 <!-- START Toolbar -->
                                 <ul class="toolbar pull-right">
                                     <li>
-                                        <a href="#" class="link" data-toggle="dropdown"><span class="icon icone-ellipsis-vertical"></span></a>
-                                        <ul class="dropdown-menu pull-right">
-                                            <li><a href="#" ng-click="server_command('backup')"><span class="icon icone-hdd"></span> {{ 'CREATE_NEW_RESTORE_POINT' | translate }}</a></li>
+                                        <a href="#" class="link" data-bs-toggle="dropdown" aria-expanded="false"><span class="icon icone-ellipsis-vertical"></span></a>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <li><a class="dropdown-item" href="#" ng-click="server_command('backup')"><span class="icon icone-hdd"></span> {{ 'CREATE_NEW_RESTORE_POINT' | translate }}</a></li>
                                         </ul>
                                     </li>
                                 </ul>
@@ -1268,9 +1268,9 @@
                                 <!-- START Toolbar -->
                                 <ul class="toolbar pull-right">
                                     <li>
-                                        <a href="#" class="link" data-toggle="dropdown"><span class="icon icone-ellipsis-vertical"></span></a>
-                                        <ul class="dropdown-menu pull-right">
-                                            <li><a href="#" ng-click="server_command('archive')"><span class="icon icone-hdd"></span> {{ 'CREATE_NEW_ARCHIVE' | translate }}</a></li>
+                                        <a href="#" class="link" data-bs-toggle="dropdown" aria-expanded="false"><span class="icon icone-ellipsis-vertical"></span></a>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <li><a class="dropdown-item" href="#" ng-click="server_command('archive')"><span class="icon icone-hdd"></span> {{ 'CREATE_NEW_ARCHIVE' | translate }}</a></li>
                                         </ul>
                                     </li>
                                 </ul>
@@ -1295,11 +1295,11 @@
                                                     <p>
                                                         <!-- Button Dropdown -->
                                                         <div class="btn-group">
-                                                            <button class="btn btn-small dropdown-toggle" data-toggle="dropdown">{{ 'ACTIONS' | translate }} <span class="caret"></span></button>
+                                                            <button class="btn btn-small dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">{{ 'ACTIONS' | translate }} </button>
                                                             <ul class="dropdown-menu">
-                                                                <li><a ng-click="server_command('delete_archive', {filename: archive.filename})" translate="DELETE_THIS_ARCHIVE"></a></li>
-                                                                <li><a href="#"></a></li>
-                                                                <li><a ng-click="server_from_archive(archive.filename, current)" translate="CREATE_FROM_ARCHIVE"></a></li>
+                                                                <li><a class="dropdown-item" ng-click="server_command('delete_archive', {filename: archive.filename})" translate="DELETE_THIS_ARCHIVE"></a></li>
+                                                                <li><a class="dropdown-item" href="#"></a></li>
+                                                                <li><a class="dropdown-item" ng-click="server_from_archive(archive.filename, current)" translate="CREATE_FROM_ARCHIVE"></a></li>
                                                             </ul>
                                                         </div><!--/ Button Dropdown -->
                                                         <!-- Button Dropdown -->
@@ -1318,7 +1318,7 @@
                 <!--/ END Content -->
 
                 <!-- START Content - SCHEDULING -->
-                <div class="container-fluid" ng-show="page == 'cron'">
+                <div class="container-fluid schedule-page" ng-show="page == 'cron'">
 
                     <!-- START Row -->
                     <div class="row-fluid">
@@ -1423,7 +1423,7 @@
                 <!--/ END Content -->
 
                 <!-- START Content - SERVER_PROPERTIES -->
-                <div class="container-fluid" ng-show="page == 'server_properties'">
+                <div class="container-fluid server-properties-page" ng-show="page == 'server_properties'">
 
                     <!-- START Row -->
                     <div class="row-fluid">
@@ -1492,7 +1492,7 @@
                             <!-- START Basic Table -->
                             <div class="console span12 widget dark">
                                 <!-- Alert Error -->
-                                <div class="alert alert-error" ng-if="!servers[current].auto_rate_interval">
+                                <div class="alert alert-danger" ng-if="!servers[current].auto_rate_interval">
                                     <strong translate="LOG_TAILING_RATE_LIMITED"></strong>
                                 </div>
                                 <!--/ Alert Error -->
@@ -1591,167 +1591,195 @@
                 <!--/ END Content -->
 
             <!-- Modal With Animation -->
-            <div id="modal_locales" class="modal hide fade">
-                <div class="modal-header">
-                    <h4 translate="CHANGE_LOCALE"></h4>
-                </div>
-                <div class="modal-body">
-                  <!-- Select -->
-                  <div class="control-group">
-                      <div class="controls">
-                          <select class="span2" ng-model="preferred_locale" ng-options="locale as locale for locale in locale_list">
-                          </select>
-                      </div>
-                  </div>
-                  <!--/ Select -->
+            <div id="modal_locales" class="modal fade" tabindex="-1" aria-labelledby="modal_locales_title" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h4 id="modal_locales_title" translate="CHANGE_LOCALE"></h4>
+                        </div>
+                        <div class="modal-body">
+                          <!-- Select -->
+                          <div class="control-group">
+                              <div class="controls">
+                                  <select class="span2" ng-model="preferred_locale" ng-options="locale as locale for locale in locale_list">
+                                  </select>
+                              </div>
+                          </div>
+                          <!--/ Select -->
+                        </div>
+                    </div>
                 </div>
             </div><!--/ Modal With Animation -->
 
             <!-- Modal With Animation -->
-            <div id="modal_sp" class="modal hide fade">
-                <div class="modal-header">
-                    <h4 translate="ADD_SP_ATTRIBUTE"></h4>
-                </div>
-                <div class="modal-body">
-                    <p translate="SP_DESCRIPTION"></p>
-                    <input type="text" class="" ng-model="sp.new_attribute" placeholder="announce-player-achievements"> = <input type="text" class="" ng-model="sp.new_value" placeholder="true">
-                </div>
-                <div class="modal-footer">
-                    <button class="btn btn-primary" data-dismiss="modal" translate="SP_ADD" ng-disabled="!sp.new_attribute" ng-click="modals.close_add_sp()"></button>
-                </div>
-            </div><!--/ Modal With Animation --> 
-
-            <!-- Modal With Animation -->
-            <div id="modal_eula" class="modal hide fade">
-                <div class="modal-header">
-                    <h4 translate="EULA_DETECTED"></h4>
-                </div>
-                <div class="modal-body">
-                    <p translate="EULA_MUST_BE_ACCEPTED"></p>
-                    <p><a href="https://account.mojang.com/documents/minecraft_eula" translate="READ_THE_EULA"></a></p>
-                </div>
-                <div class="modal-footer">
-                    <button class="btn" aria-hidden="true" translate="ACCEPT_EULA" ng-click="server_command('accept_eula')" ng-class="{'btn-default': servers[current].page_data.glance.eula != false, 'btn-primary': servers[current].page_data.glance.eula == false}"></button>
-                    <button class="btn btn-warning" data-dismiss="modal" translate="KILL" ng-click="server_command('kill')" ng-show="servers[current].heartbeat.up"></button>
-                    <button class="btn btn-warning" data-dismiss="modal" translate="RESTART" ng-click="modals.close_accept_eula_restart()" ng-show="servers[current].heartbeat.up"></button>
-                    <button class="btn btn-warning" data-dismiss="modal" translate="START" ng-click="modals.close_accept_eula_start()" ng-show="!servers[current].heartbeat.up"></button>
-                </div>
-            </div><!--/ Modal With Animation --> 
-
-            <!-- Modal With Animation -->
-            <div id="modal_new_server" class="modal hide fade">
-                <div class="modal-header">
-                    <h4 translate="STARTING_A_NEW_SERVER"></h4>
-                </div>
-                <div class="modal-body">
-                    <p translate="NEW_SERVER_OVERVIEW"></p>
-                    <div class="controls">
-                        <select class="" ng-model="myprofile" default-option="Select a profile" data-ng-options="p as p.id group by p.group for p in profiles | profile_downloaded: 'only_downloaded' | orderBy:'-releaseTime'" ng-change="change_sc('minecraft', 'profile', myprofile.id)">
-                            <option value="" disabled selected translate="CHANGE_PROFILE_TO"></option>
-                        </select>
-                        <div class="control-group">
-                            {{( 'CURRENT_JAVA_VERSION' | translate)+': ' + servers[current].page_data.glance.java_version_in_use}}
+            <div id="modal_sp" class="modal fade" tabindex="-1" aria-labelledby="modal_sp_title" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h4 id="modal_sp_title" translate="ADD_SP_ATTRIBUTE"></h4>
                         </div>
-                        <!-- Select -->
-                        <div class="control-group">
-                            <div class="controls">
-                                <select class="" ng-model="myjarfile" data-ng-options="j for j in servers[current].page_data.glance.server_files" ng-change="change_sc('java', 'jarfile', myjarfile)">
-                                    <option value="" disabled selected translate="CHANGE_JARFILE_TO"></option>
-                                </select>
-                            </div>
-                        </div><!--/ Select -->
+                        <div class="modal-body">
+                            <p translate="SP_DESCRIPTION"></p>
+                            <input type="text" class="" ng-model="sp.new_attribute" placeholder="announce-player-achievements"> = <input type="text" class="" ng-model="sp.new_value" placeholder="true">
+                        </div>
+                        <div class="modal-footer">
+                            <button class="btn btn-primary" data-bs-dismiss="modal" translate="SP_ADD" ng-disabled="!sp.new_attribute" ng-click="modals.close_add_sp()"></button>
+                        </div>
                     </div>
-                    <div class="controls">
-                        <label class="control-label" translate="MEMORY_ALLOCATION"></label>
-                        <!-- Help Text -->
-                        <div class="control-group">
-                            <div class="controls">
-                                <div class="input-prepend input-append">
-                                    <span class="add-on" translate="JAVA_XMX"></span>
-                                    <input type="text" 
-                                        ng-model="servers[current].sc.java.java_xmx" 
-                                        ng-change="change_sc('java', 'java_xmx', servers[current].sc.java.java_xmx)" 
-                                        ng-model-options="{ updateOn: 'default blur', debounce: {'default': 1500, 'blur': 0} }">
-                                    <span class="add-on" translate="MB_ABBREVIATION"></span>
-                                </div>
-                            </div>
-                            <div class="controls">
-                                <div class="input-prepend input-append">
-                                    <span class="add-on" translate="JAVA_XMS"></span>
-                                    <input type="text" 
-                                        ng-model="servers[current].sc.java.java_xms" 
-                                        ng-change="change_sc('java', 'java_xms', servers[current].sc.java.java_xms)"
-                                        ng-model-options="{ updateOn: 'default blur', debounce: {'default': 1500, 'blur': 0} }">
-                                    <span class="add-on" translate="MB_ABBREVIATION"></span>
-                                </div>
-                            </div>
-                        </div><!--/ Help Text -->
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-success" ng-click="modals.close_new_server_start()" translate="START"></button>
-                </div>
-            </div><!--/ Modal With Animation --> 
-
-            <!-- Modal With Animation -->
-            <div id="modal_server_from_archive" class="modal hide fade">
-                <div class="modal-header">
-                    <h4 translate="CREATE_SERVER_FROM_ARCHIVE"></h4>
-                </div>
-                <div class="modal-body">
-                    <p translate="SERVER_FROM_ARCHIVE_DESC"></p>
-                    <input type="text" class="span2" ng-model="new_server_name">
-                </div>
-                <div class="modal-footer">
-                    <button class="btn btn-success" aria-hidden="true" translate="CREATE_FROM_ARCHIVE" ng-click="server_from_archive_create()"></button>
-                </div>
-            </div><!--/ Modal With Animation --> 
-
-            <!-- Modal With Animation -->
-            <div id="modal_spigotjar" class="modal hide fade">
-                <div class="modal-header">
-                    <h4 translate="SPIGOT_CRAFTBUKKIT"></h4>
-                </div>
-                <div class="modal-body">
-                    <p translate="JAR_COPY_DESC"></p>
-                    <!-- Select -->
-                        <div class="control-group">
-                            <div class="controls">
-                                <select class="span2" ng-model="server_target" ng-options="name as name for (name, instance) in servers | membership">
-                                </select>
-                            </div>
-                        </div>
-                    <!--/ Select -->
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-success" ng-click="modals.close_copy_to_server(server_target, jar.id)" translate="COPY_TO_SERVER"></button>
-                </div>
-            </div><!--/ Modal With Animation --> 
-
-            <!-- Modal With Animation -->
-            <div id="modal_niceness" class="modal hide fade">
-                <div class="modal-header">
-                    <h4 translate="CHANGE_NICENESS"></h4>
-                </div>
-                <div class="modal-body">
-                    <p translate="NICENESS_DESC"></p>
-                    <!-- Select -->
-                        <div class="control-group">
-                            <div class="controls">
-                                <input type="text"
-                                    ng-model="servers[current].niceness"
-                                    ng-change="server_command('renice', {niceness: servers[current].niceness})"
-                                    ng-model-options="{ updateOn: 'default blur', debounce: {'default': 1500, 'blur': 0} }">
-                            </div>
-                        </div>
-                    <!--/ Select -->
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-success" ng-click="modals.close_modal_niceness()" translate="">RENICE</button>
                 </div>
             </div><!--/ Modal With Animation -->
 
-            </section>
+            <!-- Modal With Animation -->
+            <div id="modal_eula" class="modal fade" tabindex="-1" aria-labelledby="modal_eula_title" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h4 id="modal_eula_title" translate="EULA_DETECTED"></h4>
+                        </div>
+                        <div class="modal-body">
+                            <p translate="EULA_MUST_BE_ACCEPTED"></p>
+                            <p><a href="https://account.mojang.com/documents/minecraft_eula" translate="READ_THE_EULA"></a></p>
+                        </div>
+                        <div class="modal-footer">
+                            <button class="btn" aria-hidden="true" translate="ACCEPT_EULA" ng-click="server_command('accept_eula')" ng-class="{'btn-default': servers[current].page_data.glance.eula != false, 'btn-primary': servers[current].page_data.glance.eula == false}"></button>
+                            <button class="btn btn-warning" data-bs-dismiss="modal" translate="KILL" ng-click="server_command('kill')" ng-show="servers[current].heartbeat.up"></button>
+                            <button class="btn btn-warning" data-bs-dismiss="modal" translate="RESTART" ng-click="modals.close_accept_eula_restart()" ng-show="servers[current].heartbeat.up"></button>
+                            <button class="btn btn-warning" data-bs-dismiss="modal" translate="START" ng-click="modals.close_accept_eula_start()" ng-show="!servers[current].heartbeat.up"></button>
+                        </div>
+                    </div>
+                </div>
+            </div><!--/ Modal With Animation -->
+
+            <!-- Modal With Animation -->
+            <div id="modal_new_server" class="modal fade" tabindex="-1" aria-labelledby="modal_new_server_title" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h4 id="modal_new_server_title" translate="STARTING_A_NEW_SERVER"></h4>
+                        </div>
+                        <div class="modal-body">
+                            <p translate="NEW_SERVER_OVERVIEW"></p>
+                            <div class="controls">
+                                <select class="" ng-model="myprofile" default-option="Select a profile" data-ng-options="p as p.id group by p.group for p in profiles | profile_downloaded: 'only_downloaded' | orderBy:'-releaseTime'" ng-change="change_sc('minecraft', 'profile', myprofile.id)">
+                                    <option value="" disabled selected translate="CHANGE_PROFILE_TO"></option>
+                                </select>
+                                <div class="control-group">
+                                    {{( 'CURRENT_JAVA_VERSION' | translate)+': ' + servers[current].page_data.glance.java_version_in_use}}
+                                </div>
+                                <!-- Select -->
+                                <div class="control-group">
+                                    <div class="controls">
+                                        <select class="" ng-model="myjarfile" data-ng-options="j for j in servers[current].page_data.glance.server_files" ng-change="change_sc('java', 'jarfile', myjarfile)">
+                                            <option value="" disabled selected translate="CHANGE_JARFILE_TO"></option>
+                                        </select>
+                                    </div>
+                                </div><!--/ Select -->
+                            </div>
+                            <div class="controls">
+                                <label class="control-label" translate="MEMORY_ALLOCATION"></label>
+                                <!-- Help Text -->
+                                <div class="control-group">
+                                    <div class="controls">
+                                        <div class="input-prepend input-append">
+                                            <span class="add-on" translate="JAVA_XMX"></span>
+                                            <input type="text"
+                                                ng-model="servers[current].sc.java.java_xmx"
+                                                ng-change="change_sc('java', 'java_xmx', servers[current].sc.java.java_xmx)"
+                                                ng-model-options="{ updateOn: 'default blur', debounce: {'default': 1500, 'blur': 0} }">
+                                            <span class="add-on" translate="MB_ABBREVIATION"></span>
+                                        </div>
+                                    </div>
+                                    <div class="controls">
+                                        <div class="input-prepend input-append">
+                                            <span class="add-on" translate="JAVA_XMS"></span>
+                                            <input type="text"
+                                                ng-model="servers[current].sc.java.java_xms"
+                                                ng-change="change_sc('java', 'java_xms', servers[current].sc.java.java_xms)"
+                                                ng-model-options="{ updateOn: 'default blur', debounce: {'default': 1500, 'blur': 0} }">
+                                            <span class="add-on" translate="MB_ABBREVIATION"></span>
+                                        </div>
+                                    </div>
+                                </div><!--/ Help Text -->
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-success" ng-click="modals.close_new_server_start()" translate="START"></button>
+                        </div>
+                    </div>
+                </div>
+            </div><!--/ Modal With Animation -->
+
+            <!-- Modal With Animation -->
+            <div id="modal_server_from_archive" class="modal fade" tabindex="-1" aria-labelledby="modal_server_from_archive_title" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h4 id="modal_server_from_archive_title" translate="CREATE_SERVER_FROM_ARCHIVE"></h4>
+                        </div>
+                        <div class="modal-body">
+                            <p translate="SERVER_FROM_ARCHIVE_DESC"></p>
+                            <input type="text" class="span2" ng-model="new_server_name">
+                        </div>
+                        <div class="modal-footer">
+                            <button class="btn btn-success" aria-hidden="true" translate="CREATE_FROM_ARCHIVE" ng-click="server_from_archive_create()"></button>
+                        </div>
+                    </div>
+                </div>
+            </div><!--/ Modal With Animation -->
+
+            <!-- Modal With Animation -->
+            <div id="modal_spigotjar" class="modal fade" tabindex="-1" aria-labelledby="modal_spigotjar_title" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h4 id="modal_spigotjar_title" translate="SPIGOT_CRAFTBUKKIT"></h4>
+                        </div>
+                        <div class="modal-body">
+                            <p translate="JAR_COPY_DESC"></p>
+                            <!-- Select -->
+                                <div class="control-group">
+                                    <div class="controls">
+                                        <select class="span2" ng-model="server_target" ng-options="name as name for (name, instance) in servers | membership">
+                                        </select>
+                                    </div>
+                                </div>
+                            <!--/ Select -->
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-success" ng-click="modals.close_copy_to_server(server_target, jar.id)" translate="COPY_TO_SERVER"></button>
+                        </div>
+                    </div>
+                </div>
+            </div><!--/ Modal With Animation -->
+
+            <!-- Modal With Animation -->
+            <div id="modal_niceness" class="modal fade" tabindex="-1" aria-labelledby="modal_niceness_title" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h4 id="modal_niceness_title" translate="CHANGE_NICENESS"></h4>
+                        </div>
+                        <div class="modal-body">
+                            <p translate="NICENESS_DESC"></p>
+                            <!-- Select -->
+                                <div class="control-group">
+                                    <div class="controls">
+                                        <input type="text"
+                                            ng-model="servers[current].niceness"
+                                            ng-change="server_command('renice', {niceness: servers[current].niceness})"
+                                            ng-model-options="{ updateOn: 'default blur', debounce: {'default': 1500, 'blur': 0} }">
+                                    </div>
+                                </div>
+                            <!--/ Select -->
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-success" ng-click="modals.close_modal_niceness()" translate="">RENICE</button>
+                        </div>
+                    </div>
+                </div>
+            </div><!--/ Modal With Animation -->
+
+</section>
             <!--/ END Template Main Content -->
 
             <!-- START Template Footer -->
@@ -1773,12 +1801,12 @@
     <!-- IMPORTANT! : All the available plugin will be loaded at once -->
     <!-- START JAVASCRIPT SECTION - Include at the bottom of the page to reduce load time -->
     <!-- Javascript(Vendors) -->
-    <script src="assets/jquery/js/jquery-2.1.4.min.js"></script>
-    <script src="assets/jui/js/jquery-ui-1.10.3.min.js"></script>
+    <script src="/vendor/jquery/jquery.min.js"></script>
+    <script src="/vendor/jquery-ui/jquery-ui.min.js"></script>
     <!--/ Javascript(Vendors) -->
 
     <!-- Javascript(Plugins) -->
-    <script src="assets/bootstrap/js/bootstrap.min.js"></script>
+    <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script src="assets/datatable/js/jquery.dataTables.min.js"></script>
     <script src="assets/datatable/js/dataTables-bootstrap.min.js"></script>
     <script src="assets/easypiechart/js/jquery.easypiechart.min.js"></script>

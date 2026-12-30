@@ -1,0 +1,238 @@
+/* Layout and form classes used by the MineOS templates. */
+body {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    line-height: 20px;
+}
+
+p { margin-bottom: 10px; }
+
+.row-fluid::after {
+    display: block;
+    clear: both;
+    content: "";
+}
+
+.span2  { --mineos-columns: 2; }
+.span4  { --mineos-columns: 4; }
+.span6  { --mineos-columns: 6; }
+.span10 { --mineos-columns: 10; }
+.span12 { --mineos-columns: 12; }
+
+.row-fluid > :is(.span2, .span4, .span6, .span10, .span12) {
+    float: left;
+    width: calc(var(--mineos-columns) * 8.5106383% - 2.1276596%);
+}
+
+.row-fluid > :is(.span2, .span4, .span6, .span10, .span12) +
+    :is(.span2, .span4, .span6, .span10, .span12) {
+    margin-left: 2.1276596%;
+}
+
+.pull-left  { float: left; }
+.pull-right { float: right; }
+
+#main > .navbar {
+    display: block;
+    padding: 0;
+}
+
+#main > .navbar > .navbar-inner {
+    min-height: 40px;
+    padding: 0 20px;
+}
+
+#navigation { padding-left: 0; }
+
+#main > .navbar .navbar-inner > .breadcrumb {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 5px;
+}
+
+#main .breadcrumb select.span2 {
+    width: 170px;
+    min-width: 0;
+    margin-bottom: 10px;
+}
+
+.stats h4 { font-size: 17.5px; }
+.stats figcaption small { line-height: 1; }
+
+.server-action-buttons {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2.1276596%;
+    margin-bottom: 30px;
+}
+
+.server-action-buttons .btn-success { width: 100%; }
+.server-action-buttons .btn-group { width: 100%; }
+.server-action-buttons .btn-group > .btn { flex: 0 0 auto; }
+.server-action-buttons .btn-group > .span6 { width: 48.9361702%; }
+.server-action-buttons .btn-group > .dropdown-toggle { padding-inline: 8px; }
+
+label:is(.control-label, .checkbox, .radio) {
+    display: block;
+    margin-bottom: 5px;
+}
+
+label:is(.checkbox, .radio) {
+    min-height: 20px;
+    padding-left: 20px;
+}
+
+label:is(.checkbox, .radio) > input {
+    float: left;
+    margin: 4px 0 0 -20px;
+}
+
+.control-group { margin-bottom: 10px; }
+
+input:is([type="text"], [type="password"], [type="number"]), select, textarea {
+    min-height: 30px;
+    width: 220px;
+    max-width: 100%;
+    margin-bottom: 10px;
+    padding: 4px 6px;
+    border: 1px solid #ccc;
+    border-radius: 2px;
+    background-color: #fff;
+    vertical-align: middle;
+}
+
+textarea { width: auto; }
+
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+    border-color: #507cda;
+}
+
+:is(input, select, textarea):is(.span2, .span4, .span6, .span10, .span12) {
+    width: calc(var(--mineos-columns) * 8.5106383% - 2.1276596%);
+}
+
+:is(input, select, textarea).span2 { min-width: min(140px, 100%); }
+:is(input, select, textarea).input-medium { width: 150px; }
+:is(input, select, textarea).input-large { width: 210px; }
+:is(input, select, textarea).input-xlarge { width: 270px; }
+
+.input-prepend, .input-append {
+    display: inline-flex;
+    max-width: 100%;
+    margin-bottom: 10px;
+    vertical-align: middle;
+}
+
+.input-prepend .add-on, .input-append .add-on {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 6px;
+    border: 1px solid #ccc;
+    background-color: #eee;
+    white-space: nowrap;
+}
+
+.input-prepend input, .input-append input {
+    min-width: 0;
+    margin-bottom: 0;
+}
+
+.input-prepend .add-on:first-child { border-right: 0; }
+.input-append .add-on:last-child { border-left: 0; }
+
+.table {
+    --bs-table-bg: transparent;
+    --bs-table-color: currentColor;
+}
+
+.create-server-page input:not([type="checkbox"]),
+.create-server-page select { margin-bottom: 0; }
+
+.create-server-page .help-block { display: block; }
+
+.server-properties-page .input-large { width: 224px; }
+.server-properties-page .input-xlarge { width: 284px; }
+
+#load_averages { overflow: hidden; }
+
+#calendar .fc-header-title h2 { line-height: 40px; }
+#calendar .fc-header .fc-button { box-sizing: content-box; }
+
+@media (min-width: 768px) {
+    .create-server-page .control-group:has(> .control-label) {
+        display: grid;
+        grid-template-columns: 160px minmax(0, 1fr);
+        gap: 20px;
+    }
+
+    .create-server-page .control-label {
+        margin: 0;
+        padding-top: 5px;
+        text-align: right;
+    }
+
+    .create-server-page :is(input, select).span2 { width: 170px; }
+}
+
+@media (min-width: 1200px) {
+    .schedule-page .table { table-layout: fixed; }
+    .schedule-page th:nth-child(-n + 3) { width: 26%; }
+}
+
+.modal[tabindex] {
+    --bs-modal-width: 560px;
+    border: 0;
+    box-shadow: none;
+}
+
+.modal-header h4, .modal-header h3 { margin: 0; }
+
+#header .toolbar .profile .dropdown-item {
+    padding: 0;
+    color: inherit;
+    white-space: normal;
+}
+
+@media (max-width: 767px) {
+    .row-fluid > :is(.span2, .span4, .span6, .span10, .span12) {
+        float: none;
+        width: 100%;
+    }
+
+    .row-fluid > :is(.span2, .span4, .span6, .span10, .span12) +
+        :is(.span2, .span4, .span6, .span10, .span12) {
+        margin-left: 0;
+    }
+
+    .hidden-phone { display: none !important; }
+
+    .create-server-page :is(input, select).span2,
+    .server-status-page :is(input, select):is(.span4, .span6),
+    .server-properties-page input:is(.input-large, .input-xlarge),
+    .server-status-page .save-interval .btn {
+        width: 100%;
+    }
+
+    .server-status-page .save-interval .btn { float: none; }
+    .server-status-page .input-prepend.input-append input { width: 164px; }
+}
+
+@media (max-width: 479px) {
+    .server-action-buttons {
+        grid-template-columns: 1fr;
+        row-gap: 8px;
+    }
+
+    .server-action-buttons .pull-right { float: none; }
+
+    .server-action-buttons .btn-group { display: flex; }
+
+    .server-action-buttons .btn-group > .span6 {
+        flex: 1 1 auto;
+        width: auto;
+    }
+}
+
+@media (min-width: 768px) and (max-width: 979px) {
+    .hidden-tablet { display: none !important; }
+}
