@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 2.0.1
 
+- Replaced the native POSIX login fallback with the system's `getent` account lookup. PAM and rootless shadow-file sign-in remain supported.
 - Removed the unused npm packages `tar`, `tarball-extract`, and `urllib`. The production dependency audit now reports zero critical findings.
 - Rebuilt the AMD64 and ARM64 images with Ubuntu's SQLite security fixes and curl and libcurl updates.
 - Updated Moment, Moment Timezone, and `xml2js`. Removed the unused vendored Moment copy and fixed XML profile handlers to report parsing errors once.

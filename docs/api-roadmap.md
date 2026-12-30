@@ -55,7 +55,7 @@ The endpoints below are proposals. Use a stable server identifier. Start with th
 
 - Start with scopes such as `servers:read`, `servers:lifecycle`, `backups:write`, and `servers:provision`. Treat destructive operations, console access, credential management, and host-wide actions as separate grants. Combine token scope with server access. Filter discovery by the same policy used for direct access.
 - Keep service principals separate from operating-system users. Resolve the server owner or execution identity on the backend. Avoid accepting raw UIDs or GIDs for normal provisioning. Review how existing OS groups and creator settings map to roles before rolling out changes to legacy installations.
-- Review the current PAM, shadow, and POSIX fallback behavior. Make fallback an explicit platform choice and distinguish an unavailable backend from an authentication rejection. Validate account disablement and revocation across sessions, tokens, and job execution. Keep an upgrade path for Linux, BSD, and rootless installations.
+- Make authentication fallback an explicit platform choice and distinguish an unavailable backend from an authentication rejection. Validate account disablement and revocation across sessions, tokens, and job execution. Keep an upgrade path for Linux, BSD, and rootless installations.
 - Review the boundary between the network-facing process and privileged filesystem operations. Consider a narrowly scoped worker and process isolation as a later architecture change. Document listener binding, trusted-proxy configuration, TLS, and token recovery or rotation in container deployments.
 
 ## MCP integration

@@ -1,99 +1,66 @@
 var async = require('async');
+var childProcess = require('child_process');
+var { timingSafeEqual } = require('crypto');
+var fs = require('fs');
 var auth = exports;
 
+function matchesPassword(plaintext, stored, allowLegacyCrypt) {
+  var sha512 = /^\$6\$([./A-Za-z0-9]{0,16})\$[./A-Za-z0-9]{86}$/.exec(stored);
+  var computed;
+  if (sha512) {
+    computed = require('sha512crypt-node').sha512crypt(plaintext, sha512[1]);
+  } else if (allowLegacyCrypt && /^[./A-Za-z0-9]{13}$/.test(stored)) {
+    computed = require('apache-crypt')(plaintext, stored);
+  } else {
+    return false;
+  }
+  var expected = Buffer.from(stored);
+  var actual = Buffer.from(computed);
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
 auth.authenticate_shadow = function(user, plaintext, callback) {
-  var hash = require('sha512crypt-node');
-  var fs = require('fs-extra');
+  if (typeof user !== 'string' || !user || /[:\r\n\0]/.test(user) ||
+      user.startsWith('-') || typeof plaintext !== 'string' ||
+      !plaintext || plaintext.includes('\0')) {
+    return callback(false);
+  }
 
-  function etc_shadow(inner_callback) {
-    // return true if error, false if auth failed, string for user if successful
-    var passwd = require('etc-passwd');
+  function passwdLookup() {
+    // FreeBSD's getent uses the system account database, including master.passwd.
+    childProcess.execFile('/usr/bin/getent', ['passwd', user], { timeout: 5000, maxBuffer: 64 * 1024 },
+      function(err, stdout) {
+        if (err) return callback(false);
+        var fields = stdout.trimEnd().split(':');
+        var [name, stored] = fields;
+        // getent interprets numeric keys as UIDs. Require the exact login name.
+        callback(fields.length === 7 && name === user && matchesPassword(plaintext, stored, true)
+          ? user : false);
+      });
+  }
 
-    fs.stat('/etc/shadow', function(err, stat_info) {
-      if (err)
-        inner_callback(true);
-      else {
-        passwd.getShadow({username: user}, function(err, shadow_info) {
-          if (shadow_info && shadow_info.password == '!')
-            inner_callback(false);
-          else if (shadow_info) {
-            var password_parts = shadow_info['password'].split(/\$/);
-            var salt = password_parts[2];
-            var new_hash = hash.sha512crypt(plaintext, salt);
-
-            var passed = (new_hash == shadow_info['password'] ? user : false);
-            inner_callback(passed);
-          } else {
-            inner_callback(true);
-          }
-        })
+  function shadowLookup() {
+    fs.readFile('/etc/shadow', 'utf8', function(err, contents) {
+      if (err) return passwdLookup();
+      for (var line of contents.split('\n')) {
+        var [name, stored] = line.split(':', 2);
+        if (name === user) {
+          return callback(matchesPassword(plaintext, stored, false) ? user : false);
+        }
       }
-    })
+      passwdLookup();
+    });
   }
 
-  function posix(inner_callback) {
-    // return true if error, false if auth failed, string for user if successful
-    try {
-      var crypt = require('apache-crypt');
-      var posix = require('posix');
-    } catch (e) {
-      inner_callback(true);
-      return;
-    }
-
-    try {
-      var user_data = posix.getpwnam(user);
-      if (crypt(plaintext, user_data.passwd) == user_data.passwd)
-        inner_callback(user);
-      else if (user_data) {
-        // the crypt hash method fails on FreeNAS so try the sha512
-        var password_parts = user_data.passwd.split(/\$/);
-        var salt = password_parts[2];
-        var new_hash = hash.sha512crypt(plaintext, salt);
-
-        var passed = (new_hash == user_data.passwd ? user : false);
-        inner_callback(passed);
-	  } else 
-        inner_callback(false);
-    } catch (e) {
-      inner_callback(true);
-    }
+  try {
+    var pam = require('authenticate-pam');
+  } catch (e) {
+    return shadowLookup();
   }
-
-  function pam(inner_callback) {
-    // return true if error, false if auth failed, string for user if successful
-    try {
-      var pam = require('authenticate-pam');
-    } catch (e) {
-      inner_callback(true);
-      return;
-    }
-
-    pam.authenticate(user, plaintext, function(err) {
-      if (err)
-        inner_callback(false);
-      else
-        inner_callback(user);
-    })
-  }
-
-  pam(function(pam_passed) {
-    //due to the stack of different auths, a false if auth failed is largely ignored
-    if (typeof pam_passed == 'string')
-      callback(pam_passed);
-    else
-      etc_shadow(function(etc_passed) {
-        if (typeof etc_passed == 'string')
-          callback(etc_passed)
-        else
-          posix(function(posix_passed) {
-            if (typeof posix_passed == 'string')
-              callback(posix_passed)
-            else
-              callback(false);
-          })
-      })
-  })
+  pam.authenticate(user, plaintext, function(err) {
+    if (err) return shadowLookup();
+    callback(user);
+  });
 }
 
 auth.test_membership = function(username, group, callback) {

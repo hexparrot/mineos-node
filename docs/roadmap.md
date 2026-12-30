@@ -2,7 +2,7 @@
 
 ## Security and dependencies
 
-- Replace the POSIX login fallback while preserving OS-account sign-in, group permissions, and rootless support.
+- Upgrade or remove the bundled browser libraries jQuery 2.1.4, jQuery UI 1.10.3, and Bootstrap 2.3.2. Manage any retained libraries through npm so their versions are recorded in the lockfile and checked by `npm audit`.
 
 ## Runtime and tooling
 
@@ -12,7 +12,7 @@
 
 ## Web interface and game profiles
 
-- Replace AngularJS, Angular Sanitize, and Angular Translate. Upgrade or remove vendored jQuery, jQuery UI, Bootstrap, and legacy plugins.
+- Replace AngularJS, Angular Sanitize, and Angular Translate. Upgrade or remove legacy plugins.
 - Replace the hard-coded Bedrock catalog with an official download source, retire Waterfall and Travertine from the default catalog, and update profile providers to use official HTTPS endpoints where available.
 - Add reusable workflows for common server operations, expand per-file history and rollback, and make Java runtime selection clearer in the web UI.
 
